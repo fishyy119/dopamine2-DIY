@@ -36,10 +36,12 @@ namespace Dopamine.Services.Collection
 
         public async Task<RemoveTracksResult> RemoveTracksFromCollectionAsync(IList<TrackViewModel> selectedTracks)
         {
-            RemoveTracksResult result = await this.trackRepository.RemoveTracksAsync(selectedTracks.Select(t => t.Track).ToList());
+            var tracks = selectedTracks.ToList();
+            RemoveTracksResult result = await this.trackRepository.RemoveTracksAsync(tracks.Select(t => t.Track).ToList());
 
             if (result == RemoveTracksResult.Success)
             {
+                await this.playbackService.DequeueByPathAsync(tracks);
                 this.CollectionChanged(this, new EventArgs());
             }
 
@@ -48,19 +50,20 @@ namespace Dopamine.Services.Collection
 
         public async Task<RemoveTracksResult> RemoveTracksFromDiskAsync(IList<TrackViewModel> selectedTracks)
         {
+            var tracks = selectedTracks.GroupBy(track => track.SafePath).Select(group => group.First()).ToList();
             var sendToRecycleBinResult = RemoveTracksResult.Success;
-            var result = await this.trackRepository.RemoveTracksAsync(selectedTracks.Select(t => t.Track).ToList());
+            var result = await this.trackRepository.RemoveTracksAsync(tracks.Select(t => t.Track).ToList());
 
             if (result == RemoveTracksResult.Success)
             {
                 // If result is Success: we can assume that all selected tracks were removed from the collection,
                 // as this happens in a transaction in trackRepository. If removing 1 or more tracks fails, the
                 // transaction is rolled back and no tracks are removed.
-                foreach (TrackViewModel track in selectedTracks)
+                foreach (TrackViewModel track in tracks)
                 {
                     // When the track is playing, the corresponding file is handled by IPlayer.
                     // To delete the file properly, PlaybackService must release this handle.
-                    await this.playbackService.StopIfPlayingAsync(track);
+                    this.playbackService.ReleaseTrackFile(track);
 
                     try
                     {
@@ -74,6 +77,7 @@ namespace Dopamine.Services.Collection
                     }
                 }
 
+                await this.playbackService.DequeueByPathAsync(tracks);
                 this.CollectionChanged(this, new EventArgs());
             }
 

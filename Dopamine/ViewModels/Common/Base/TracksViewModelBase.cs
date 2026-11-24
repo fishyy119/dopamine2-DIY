@@ -294,10 +294,6 @@ namespace Dopamine.ViewModels.Common.Base
                 {
                     this.dialogService.ShowNotification(0xe711, 16, ResourceUtils.GetString("Language_Error"), ResourceUtils.GetString("Language_Error_Removing_Songs"), ResourceUtils.GetString("Language_Ok"), true, ResourceUtils.GetString("Language_Log_File"));
                 }
-                else
-                {
-                    await this.playbackService.DequeueAsync(selectedTracks);
-                }
             }
         }
 
@@ -318,10 +314,6 @@ namespace Dopamine.ViewModels.Common.Base
                 if (result == RemoveTracksResult.Error)
                 {
                     this.dialogService.ShowNotification(0xe711, 16, ResourceUtils.GetString("Language_Error"), ResourceUtils.GetString("Language_Error_Removing_Songs_From_Disk"), ResourceUtils.GetString("Language_Ok"), true, ResourceUtils.GetString("Language_Log_File"));
-                }
-                else
-                {
-                    await this.playbackService.DequeueAsync(selectedTracks);
                 }
             }
         }
