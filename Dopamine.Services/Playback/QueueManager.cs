@@ -18,7 +18,7 @@ namespace Dopamine.Services.Playback
         private TrackViewModel currentTrack;
         private object queueLock = new object();
         private List<TrackViewModel> queue = new List<TrackViewModel>(); // Queued tracks in original order
-        private List<int> playbackOrder = new List<int>(); // Playback order of queued tracks (Contains the indexes of list the queued tracks)
+        private List<TrackViewModel> playbackOrder = new List<TrackViewModel>(); // Playback order of the same queued entries
 
         public QueueManager(ITrackRepository trackRepository)
         {
@@ -27,456 +27,276 @@ namespace Dopamine.Services.Playback
 
         public IList<TrackViewModel> Queue
         {
-            get { return this.queue; }
-        }
-
-        private List<int> GetQueueIndices()
-        {
-            if (this.queue != null)
-            {
-                return Enumerable.Range(0, this.queue.Count).ToList();
-            }
-
-            return new List<int>();
-        }
-
-        private int FindQueueIndex(TrackViewModel track)
-        {
-            if (this.queue != null)
-            {
-                return this.queue.IndexOf(track);
-            }
-
-            return 0;
-        }
-
-        private int FindPlaybackOrderIndex(TrackViewModel track)
-        {
-            if (this.queue != null && this.playbackOrder != null)
-            {
-                int queueIndex = this.queue.IndexOf(track);
-                return this.playbackOrder.IndexOf(queueIndex);
-            }
-
-            return 0;
-        }
-
-        public async Task ShuffleAsync()
-        {
-            await Task.Run(() =>
+            get
             {
                 lock (this.queueLock)
                 {
-                    if (this.queue.Count > 0)
-                    {
-                        if (this.currentTrack != null || !this.queue.Contains(this.currentTrack))
-                        {
-                            // We're not playing a track from the queue: just shuffle.
-                            this.playbackOrder = this.GetQueueIndices().Randomize();
-                        }
-                        else
-                        {
-                            // We're playing a track from the queue: shuffle, but make sure the playing track comes first.
-                            int currentTrackIndex = this.FindQueueIndex(this.currentTrack);
-                            this.playbackOrder = new List<int>();
-                            this.playbackOrder.Add(currentTrackIndex);
-                            List<int> tempPlaybackOrder = this.GetQueueIndices();
-                            tempPlaybackOrder.Remove(currentTrackIndex);
-                            this.playbackOrder.AddRange(tempPlaybackOrder.Randomize());
-                        }
-                    }
+                    return this.queue.ToList();
+                }
+            }
+        }
+
+        public int Count
+        {
+            get
+            {
+                lock (this.queueLock)
+                {
+                    return this.queue.Count;
+                }
+            }
+        }
+
+        public IList<QueuedTrack> GetSavedTracks(TrackViewModel progressTrack, long progressSeconds)
+        {
+            lock (this.queueLock)
+            {
+                return this.queue.Select((track, index) => new QueuedTrack
+                {
+                    Path = track.Path,
+                    SafePath = track.SafePath,
+                    OrderID = index,
+                    IsPlaying = ReferenceEquals(track, this.currentTrack) ? 1 : 0,
+                    ProgressSeconds = ReferenceEquals(track, this.currentTrack) && ReferenceEquals(track, progressTrack) ? progressSeconds : 0
+                }).ToList();
+            }
+        }
+
+        private void SetPlaybackOrder(bool shuffle)
+        {
+            this.playbackOrder = this.queue.ToList();
+
+            if (shuffle)
+            {
+                // When a queued track is playing, keep that entry first and shuffle the rest.
+                this.playbackOrder.Remove(this.currentTrack);
+                this.playbackOrder = this.playbackOrder.Randomize();
+                if (this.currentTrack != null)
+                {
+                    this.playbackOrder.Insert(0, this.currentTrack);
+                }
+            }
+        }
+
+        public Task ShuffleAsync()
+        {
+            return Task.Run(() =>
+            {
+                lock (this.queueLock)
+                {
+                    this.SetPlaybackOrder(true);
                 }
             });
         }
 
-        public async Task UnShuffleAsync()
+        public Task UnShuffleAsync()
         {
-            await Task.Run(() =>
+            return Task.Run(() =>
             {
                 lock (this.queueLock)
                 {
-                    if (this.queue.Count > 0)
-                    {
-                        this.playbackOrder = this.GetQueueIndices();
-                    }
+                    this.SetPlaybackOrder(false);
                 }
             });
         }
 
         public TrackViewModel CurrentTrack()
         {
-            try
+            lock (this.queueLock)
             {
-                if (this.currentTrack != null)
-                {
-                    return this.currentTrack;
-                }
-                else
-                {
-                    return this.FirstTrack();
-                }
+                return this.currentTrack ?? this.playbackOrder.FirstOrDefault();
             }
-            catch (Exception ex)
-            {
-                LogClient.Error("Could not get current track. Exception: {0}", ex.Message);
-            }
-
-            return null;
         }
 
         public TrackViewModel FirstTrack()
         {
-            TrackViewModel firstTrack = null;
-
-            try
+            lock (this.queueLock)
             {
-                if (this.playbackOrder != null && this.playbackOrder.Count > 0)
-                {
-                    firstTrack = this.queue[this.playbackOrder.First()];
-                }
+                return this.playbackOrder.FirstOrDefault();
             }
-            catch (Exception ex)
-            {
-                LogClient.Error("Could not get first track. Exception: {0}", ex.Message);
-            }
-
-            return firstTrack;
         }
 
-        public async Task<TrackViewModel> PreviousTrackAsync(LoopMode loopMode)
+        public Task<TrackViewModel> PreviousTrackAsync(LoopMode loopMode)
         {
-            TrackViewModel previousTrack = null;
-
-            await Task.Run(() =>
+            return Task.Run(() =>
             {
-                try
+                lock (this.queueLock)
                 {
-                    lock (this.queueLock)
+                    if (loopMode == LoopMode.One)
                     {
-                        if (this.playbackOrder != null && this.playbackOrder.Count > 0)
-                        {
-                            int currentTrackIndex = this.FindPlaybackOrderIndex(this.currentTrack);
-
-                            if (loopMode == LoopMode.One)
-                            {
-                                // Return the current track
-                                previousTrack = this.currentTrack;
-                            }
-                            else
-                            {
-                                if (currentTrackIndex > 0)
-                                {
-                                    // If we didn't reach the start of the queue, return the previous track.
-                                    previousTrack = this.queue[this.playbackOrder[currentTrackIndex - 1]];
-                                }
-                                else if (loopMode == LoopMode.All)
-                                {
-                                    // When LoopMode.All is enabled, when we reach the start of the queue, return the last track.
-                                    previousTrack = this.queue[this.playbackOrder.Last()];
-                                }
-                            }
-                        }
+                        return this.currentTrack;
                     }
-                }
-                catch (Exception ex)
-                {
-                    LogClient.Error("Could not get previous track. Exception: {0}", ex.Message);
+
+                    int currentIndex = this.playbackOrder.IndexOf(this.currentTrack);
+                    if (currentIndex > 0)
+                    {
+                        return this.playbackOrder[currentIndex - 1];
+                    }
+
+                    // When LoopMode.All is enabled, wrap to the end of the queue.
+                    return loopMode == LoopMode.All ? this.playbackOrder.LastOrDefault() : null;
                 }
             });
-
-            return previousTrack;
         }
 
-        public async Task<TrackViewModel> NextTrackAsync(LoopMode loopMode, bool returnToStart)
+        public Task<TrackViewModel> NextTrackAsync(LoopMode loopMode, bool returnToStart, TrackViewModel afterTrack = null)
         {
-            TrackViewModel nextTrack = null;
-
-            await Task.Run(() =>
+            return Task.Run(() =>
             {
-                try
+                lock (this.queueLock)
                 {
-                    lock (this.queueLock)
+                    var track = afterTrack ?? this.currentTrack;
+                    if (loopMode == LoopMode.One && track != null)
                     {
-                        if (this.playbackOrder != null && this.playbackOrder.Count > 0)
-                        {
-                            int currentTrackIndex = this.FindPlaybackOrderIndex(this.currentTrack);
-
-                            if (loopMode.Equals(LoopMode.One))
-                            {
-                                // Return the current track
-                                nextTrack = this.queue[this.playbackOrder[currentTrackIndex]];
-                            }
-                            else
-                            {
-                                if (currentTrackIndex < this.playbackOrder.Count - 1)
-                                {
-                                    // If we didn't reach the end of the queue, return the next track.
-                                    int increment = 1;
-
-                                    nextTrack = this.queue[this.playbackOrder[currentTrackIndex + increment]];
-
-                                    // HACK: voids getting stuck on the same track when the playlist contains the same track multiple times
-                                    while (this.currentTrack.Path.Equals(nextTrack.Path))
-                                    {
-                                        increment++;
-                                        nextTrack = this.queue[this.playbackOrder[currentTrackIndex + increment]];
-                                    }
-                                }
-                                else if (loopMode.Equals(LoopMode.All) | returnToStart)
-                                {
-                                    // When LoopMode.All is enabled, when we reach the end of the queue, return the first track.
-                                    nextTrack = this.queue[this.playbackOrder.First()];
-                                }
-                            }
-                        }
+                        return this.playbackOrder.Contains(track) ? track : null;
                     }
-                }
-                catch (Exception ex)
-                {
-                    LogClient.Error("Could not get next track. Exception: {0}", ex.Message);
+
+                    int currentIndex = this.playbackOrder.IndexOf(track);
+                    if (currentIndex + 1 < this.playbackOrder.Count)
+                    {
+                        return this.playbackOrder[currentIndex + 1];
+                    }
+
+                    // When LoopMode.All is enabled, wrap to the start of the queue.
+                    return loopMode == LoopMode.All || returnToStart ? this.playbackOrder.FirstOrDefault() : null;
                 }
             });
-
-            return nextTrack;
         }
 
-        public async Task<EnqueueResult> EnqueueAsync(IList<TrackViewModel> tracks, bool shuffle)
+        public async Task<EnqueueResult> EnqueueAsync(IList<TrackViewModel> tracks, bool shuffle, bool replaceQueue = false)
         {
-            var result = new EnqueueResult { IsSuccess = true };
-
             try
             {
-                await Task.Run(() =>
+                return await Task.Run(() =>
                 {
+                    var queuedEntries = tracks.Select(track => track.DeepCopy()).ToList();
+
                     lock (this.queueLock)
                     {
-                        foreach (TrackViewModel track in tracks)
+                        if (replaceQueue)
                         {
-                            this.queue.Add(track.DeepCopy());
+                            this.currentTrack = null;
+                            this.queue.Clear();
                         }
 
-                        result.EnqueuedTracks = tracks;
+                        this.queue.AddRange(queuedEntries);
+                        this.SetPlaybackOrder(shuffle);
                     }
+
+                    return new EnqueueResult { IsSuccess = true, EnqueuedTracks = queuedEntries };
                 });
-
-                if (shuffle)
-                {
-                    await this.ShuffleAsync();
-                }
-                else
-                {
-                    await this.UnShuffleAsync();
-                }
             }
             catch (Exception ex)
             {
-                result.IsSuccess = false;
                 LogClient.Error("Error while enqueuing tracks. Exception: {0}", ex.Message);
+                return new EnqueueResult { IsSuccess = false };
             }
-
-            return result;
         }
 
         public async Task<EnqueueResult> EnqueueNextAsync(IList<TrackViewModel> tracks)
         {
-            var result = new EnqueueResult { IsSuccess = true };
-
             try
             {
-                await Task.Run(() =>
+                return await Task.Run(() =>
                 {
+                    var queuedEntries = tracks.Select(track => track.DeepCopy()).ToList();
+
                     lock (this.queueLock)
                     {
-                        int queueIndex = 0;
-                        int playbackOrderIndex = 0;
-                        int playbackOrderCount = this.playbackOrder.Count;
-
-                        if (this.currentTrack != null)
-                        {
-                            queueIndex = this.FindQueueIndex(this.currentTrack);
-                            playbackOrderIndex = this.FindPlaybackOrderIndex(this.currentTrack);
-                        }
-
-                        var tracksToAdd = new List<TrackViewModel>();
-
-                        foreach (TrackViewModel track in tracks)
-                        {
-                            tracksToAdd.Add(track.DeepCopy());
-                        }
-
-                        this.queue.InsertRange(queueIndex + 1, tracksToAdd);
-
-                        for (int i = 0; i < this.playbackOrder.Count; i++)
-                        {
-                            if (this.playbackOrder[i] > queueIndex)
-                            {
-                                this.playbackOrder[i] += tracksToAdd.Count;
-                            }
-                        }
-
-                        this.playbackOrder.InsertRange(playbackOrderIndex + 1, Enumerable.Range(queueIndex + 1, tracksToAdd.Count));
-
-                        result.EnqueuedTracks = tracks;
+                        var anchor = this.currentTrack ?? this.playbackOrder.FirstOrDefault();
+                        this.queue.InsertRange(this.queue.IndexOf(anchor) + 1, queuedEntries);
+                        this.playbackOrder.InsertRange(this.playbackOrder.IndexOf(anchor) + 1, queuedEntries);
                     }
+
+                    return new EnqueueResult { IsSuccess = true, EnqueuedTracks = queuedEntries };
                 });
             }
             catch (Exception ex)
             {
-                result.IsSuccess = false;
                 LogClient.Error("Error while enqueuing tracks next. Exception: {0}", ex.Message);
+                return new EnqueueResult { IsSuccess = false };
+            }
+        }
+
+        public Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks)
+        {
+            if (tracks == null)
+            {
+                return Task.FromResult(new DequeueResult { IsSuccess = false, DequeuedTracks = Array.Empty<TrackViewModel>() });
             }
 
-
-            return result;
-        }
-
-        public async Task<bool> ClearQueueAsync()
-        {
-            bool isSuccess = true;
-
-            await Task.Run(() =>
-            {
-                try
-                {
-                    lock (this.queueLock)
-                    {
-                        this.currentTrack = null;
-                        this.queue.Clear();
-                        this.playbackOrder.Clear();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    isSuccess = false;
-                    LogClient.Error("Error while clearing queue. Exception: {0}", ex.Message);
-                }
-            });
-
-            return isSuccess;
-        }
-
-        public async Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks)
-        {
-            bool isSuccess = true;
-            bool isPlayingTrackDequeued = false;
-            IList<TrackViewModel> dequeuedTracks = new List<TrackViewModel>();
-            TrackViewModel nextAvailableTrack = null;
-
-            await Task.Run(() =>
+            return Task.Run(() =>
             {
                 lock (this.queueLock)
                 {
-                    try
+                    var selected = new HashSet<TrackViewModel>(tracks);
+                    var dequeued = this.queue.Where(selected.Contains).ToList();
+                    bool isPlayingTrackDequeued = this.currentTrack != null && selected.Contains(this.currentTrack);
+                    TrackViewModel nextAvailableTrack = null;
+
+                    if (isPlayingTrackDequeued)
                     {
-                        // First, get the tracks to dequeue and which are in the queue (normally it's all of them. But we're just making sure.)
-                        IList<TrackViewModel> tracksToDequeue = this.queue.Where(x => tracks.Contains(x)).ToList();
-
-                        // Then, remove from playbackOrder
-                        foreach (TrackViewModel trackToDequeue in tracksToDequeue)
-                        {
-                            try
-                            {
-                                nextAvailableTrack = null;
-
-                                try
-                                {
-                                    nextAvailableTrack = this.queue[this.playbackOrder[this.FindPlaybackOrderIndex(trackToDequeue) + 1]];
-                                }
-                                catch (Exception)
-                                {
-                                    // Intended suppression
-                                }
-
-                                this.playbackOrder.Remove(this.FindPlaybackOrderIndex(trackToDequeue));
-                            }
-                            catch (Exception ex)
-                            {
-                                LogClient.Error($"Error while removing track with path='{trackToDequeue.Path}' from the playbackOrder. Exception: {ex.Message}");
-                                throw;
-                            }
-
-                        }
-
-                        // Finally, remove from queue
-                        foreach (TrackViewModel trackToDequeue in tracksToDequeue)
-                        {
-                            try
-                            {
-                                this.queue.Remove(trackToDequeue);
-                                isPlayingTrackDequeued = isPlayingTrackDequeued || trackToDequeue.Equals(this.currentTrack);
-                                dequeuedTracks.Add(trackToDequeue);
-                            }
-                            catch (Exception ex)
-                            {
-                                LogClient.Error($"Error while removing track with path='{trackToDequeue.Path}' from the queue. Exception: {ex.Message}");
-                                throw;
-                            }
-
-                        }
+                        // Find the first surviving successor in playback order before removing any entries.
+                        int nextIndex = this.playbackOrder.IndexOf(this.currentTrack) + 1;
+                        nextAvailableTrack = this.playbackOrder.Skip(nextIndex).FirstOrDefault(track => !selected.Contains(track));
+                        this.currentTrack = null;
                     }
-                    catch (Exception ex)
+
+                    this.playbackOrder.RemoveAll(selected.Contains);
+                    this.queue.RemoveAll(selected.Contains);
+
+                    return new DequeueResult
                     {
-                        LogClient.Error($"Error while removing tracks from the queue. Queue will be cleared. Exception: {ex.Message}");
-                        isSuccess = false;
-                    }
+                        IsSuccess = true,
+                        DequeuedTracks = dequeued,
+                        IsPlayingTrackDequeued = isPlayingTrackDequeued,
+                        NextAvailableTrack = nextAvailableTrack
+                    };
                 }
             });
-
-            if (!isSuccess)
-            {
-                LogClient.Warning($"Removing tracks from queue failed. Clearing queue.");
-                await this.ClearQueueAsync();
-                dequeuedTracks = new List<TrackViewModel>(tracks);
-            }
-
-            var dequeueResult = new DequeueResult
-            {
-                IsSuccess = isSuccess,
-                DequeuedTracks = dequeuedTracks,
-                NextAvailableTrack = nextAvailableTrack,
-                IsPlayingTrackDequeued = isPlayingTrackDequeued
-            };
-
-            return dequeueResult;
         }
 
-        public void SetCurrentTrack(string path)
+        public bool TrySetCurrentTrack(TrackViewModel track)
         {
-            this.currentTrack = this.queue.Where(x=> x.SafePath.Equals(path.ToSafePath())).FirstOrDefault();
+            lock (this.queueLock)
+            {
+                if (!this.queue.Contains(track))
+                {
+                    return false;
+                }
+
+                this.currentTrack = track;
+                return true;
+            }
         }
 
-        public async Task<bool> UpdateQueueOrderAsync(IList<TrackViewModel> tracks, bool isShuffled)
+        public Task<bool> UpdateQueueOrderAsync(IList<TrackViewModel> tracks, bool isShuffled)
         {
             if (tracks == null || tracks.Count == 0)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
-            bool isSuccess = true;
-
-            try
+            return Task.Run(() =>
             {
-                await Task.Run(() =>
+                var reordered = tracks.ToList();
+                lock (this.queueLock)
                 {
-                    lock (this.queueLock)
+                    if (reordered.Count != this.queue.Count || !new HashSet<TrackViewModel>(reordered).SetEquals(this.queue))
                     {
-                        this.queue.Clear();
-                        this.queue.AddRange(tracks);
-
-                        if (!isShuffled)
-                        {
-                            this.playbackOrder = this.GetQueueIndices();
-                        }
+                        return false;
                     }
-                });
-            }
-            catch (Exception ex)
-            {
-                isSuccess = false;
-                LogClient.Error("Could update queue order. Exception: {0}", ex.Message);
-            }
 
-            return isSuccess;
+                    this.queue = reordered;
+
+                    if (!isShuffled)
+                    {
+                        this.SetPlaybackOrder(false);
+                    }
+
+                    return true;
+                }
+            });
         }
 
         public async Task<UpdateQueueMetadataResult> UpdateMetadataAsync(IList<FileMetadata> fileMetadatas)
@@ -489,7 +309,7 @@ namespace Dopamine.Services.Playback
             {
                 lock (this.queueLock)
                 {
-                    if (this.Queue != null)
+                    if (this.queue.Count > 0)
                     {
                         // Queue
                         result.IsQueueChanged = true;
@@ -501,10 +321,9 @@ namespace Dopamine.Services.Playback
                             trackViewModel.UpdateTrack(newTrack);
 
                             // Playing track
-                            if (trackViewModel.SafePath.Equals(this.currentTrack.SafePath))
+                            if (ReferenceEquals(trackViewModel, this.currentTrack))
                             {
                                 result.IsPlayingTrackChanged = true;
-                                this.currentTrack.UpdateTrack(newTrack);
                             }
                         }
                     }
@@ -520,17 +339,9 @@ namespace Dopamine.Services.Playback
             {
                 lock (this.queueLock)
                 {
-                    if (this.Queue != null)
+                    foreach (TrackViewModel trackViewModel in this.queue)
                     {
-                        foreach (TrackViewModel trackViewModel in this.queue)
-                        {
-                            trackViewModel.Refresh();
-                        } 
-                    }
-
-                    if (this.currentTrack != null)
-                    {
-                        this.currentTrack.Refresh();
+                        trackViewModel.Refresh();
                     }
                 }
             });

@@ -443,7 +443,8 @@ namespace Dopamine.ViewModels.Common.Base
                     this.PreviousPlayingTrack.IsPaused = true;
                 }
 
-                if (!this.playbackService.HasCurrentTrack)
+                var playingTrack = this.playbackService.CurrentTrack;
+                if (playingTrack == null)
                 {
                     return;
                 }
@@ -453,16 +454,10 @@ namespace Dopamine.ViewModels.Common.Base
                     return;
                 }
 
-                var safePath = this.playbackService.CurrentTrack.SafePath;
-
-                // First, find the correct track by reference.
-                TrackViewModel currentPlayingTrack = this.Tracks.FirstOrDefault(x => x.Equals(this.playbackService.CurrentTrack));
-
-                // Then, if there is no reference match, find a track with the same path.
-                if (currentPlayingTrack == null)
-                {
-                    currentPlayingTrack = this.Tracks.FirstOrDefault(x => x.SafePath.Equals(this.playbackService.CurrentTrack.SafePath));
-                }
+                // Prefer the exact queue entry, then its source row, then the first row for the same file.
+                TrackViewModel currentPlayingTrack = this.Tracks.FirstOrDefault(track => ReferenceEquals(track, playingTrack))
+                    ?? this.Tracks.FirstOrDefault(playingTrack.HasSameSourceEntry)
+                    ?? this.Tracks.FirstOrDefault(track => track.SafePath.Equals(playingTrack.SafePath));
 
                 if (!this.playbackService.IsStopped && currentPlayingTrack != null)
                 {

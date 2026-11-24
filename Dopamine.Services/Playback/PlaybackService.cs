@@ -41,6 +41,7 @@ namespace Dopamine.Services.Playback
         private bool mute;
         private bool isPlayingPreviousTrack;
         private IPlayer player;
+        private TrackViewModel playerTrack;
         private bool hasMediaFoundationSupport = false;
 
         private bool isLoadingSettings;
@@ -61,6 +62,7 @@ namespace Dopamine.Services.Playback
         private IBlacklistService blacklistService;
         private System.Timers.Timer saveQueuedTracksTimer = new System.Timers.Timer();
         private int saveQueuedTracksTimeoutSeconds = 5;
+        private readonly SemaphoreSlim saveQueuedTracksLock = new SemaphoreSlim(1);
 
         private bool isSavingQueuedTracks = false;
 
@@ -121,7 +123,7 @@ namespace Dopamine.Services.Playback
 
         public TrackViewModel CurrentTrack => this.queueManager.CurrentTrack();
 
-        public bool HasQueue => this.queueManager.Queue != null && this.queueManager.Queue.Count > 0;
+        public bool HasQueue => this.queueManager.Count > 0;
 
         public bool HasCurrentTrack => this.queueManager.CurrentTrack() != null;
 
@@ -401,13 +403,17 @@ namespace Dopamine.Services.Playback
             }
         }
 
-        public async Task UpdateQueueOrderAsync(IList<TrackViewModel> tracks)
+        public async Task<bool> UpdateQueueOrderAsync(IList<TrackViewModel> tracks)
         {
-            if (await this.queueManager.UpdateQueueOrderAsync(tracks, this.shuffle))
+            if (!await this.queueManager.UpdateQueueOrderAsync(tracks, this.shuffle))
             {
-                // Required to update other Now Playing screens
-                this.QueueChanged(this, new EventArgs());
+                return false;
             }
+
+            this.ResetSaveQueuedTracksTimer();
+            // Required to update other Now Playing screens
+            this.QueueChanged(this, new EventArgs());
+            return true;
         }
 
         public async Task UpdateQueueMetadataAsync(IList<FileMetadata> fileMetadatas)
@@ -465,43 +471,24 @@ namespace Dopamine.Services.Playback
 
         public async Task SaveQueuedTracksAsync()
         {
-            if (!this.isQueueChanged)
-            {
-                return;
-            }
-
-            this.saveQueuedTracksTimer.Stop();
-            this.isSavingQueuedTracks = true;
-
+            await this.saveQueuedTracksLock.WaitAsync();
             try
             {
-                var queuedTracks = new List<QueuedTrack>();
-                IList<string> tracksPaths = this.Queue.Select(x => x.Path).ToList();
-                string currentTrackPath = this.CurrentTrack?.Path;
-                long progressSeconds = Convert.ToInt64(this.GetCurrentTime.TotalSeconds);
-
-                int orderID = 0;
-
-                foreach (string trackPath in tracksPaths)
+                if (!this.isQueueChanged)
                 {
-                    var queuedTrack = new QueuedTrack();
-                    queuedTrack.Path = trackPath;
-                    queuedTrack.SafePath = trackPath.ToSafePath();
-                    queuedTrack.OrderID = orderID;
-                    queuedTrack.IsPlaying = 0;
-                    queuedTrack.ProgressSeconds = 0;
-
-                    if (!string.IsNullOrEmpty(currentTrackPath) && trackPath.Equals(currentTrackPath))
-                    {
-                        queuedTrack.IsPlaying = 1;
-                        queuedTrack.ProgressSeconds = progressSeconds;
-                    }
-
-                    queuedTracks.Add(queuedTrack);
-
-                    orderID++;
+                    return;
                 }
 
+                this.saveQueuedTracksTimer.Stop();
+                this.isSavingQueuedTracks = true;
+                TrackViewModel progressTrack = this.playerTrack;
+                long progressSeconds = Convert.ToInt64(this.GetCurrentTime.TotalSeconds);
+                if (!ReferenceEquals(progressTrack, this.playerTrack))
+                {
+                    progressSeconds = 0;
+                }
+
+                IList<QueuedTrack> queuedTracks = this.queueManager.GetSavedTracks(progressTrack, progressSeconds);
                 await this.queuedTrackRepository.SaveQueuedTracksAsync(queuedTracks);
 
                 LogClient.Info("Saved {0} queued tracks", queuedTracks.Count.ToString());
@@ -510,8 +497,11 @@ namespace Dopamine.Services.Playback
             {
                 LogClient.Info("Could not save queued tracks. Exception: {0}", ex.Message);
             }
-
-            this.isSavingQueuedTracks = false;
+            finally
+            {
+                this.isSavingQueuedTracks = false;
+                this.saveQueuedTracksLock.Release();
+            }
         }
 
         public async Task SavePlaybackCountersAsync()
@@ -569,7 +559,7 @@ namespace Dopamine.Services.Playback
             }
             else
             {
-                if (this.Queue != null && this.Queue.Count > 0)
+                if (this.HasQueue)
                 {
                     // There are already tracks enqueued. Start playing immediately.
                     await this.PlayFirstAsync();
@@ -732,26 +722,13 @@ namespace Dopamine.Services.Playback
                 return;
             }
 
-            // Shuffle
-            if (shuffle)
+            // Use the current shuffle mode unless the caller requests a specific order.
+            EnqueueResult result = await this.EnqueueAsync(tracks, !unshuffle && (shuffle || this.shuffle));
+            if (result.IsSuccess)
             {
-                await this.EnqueueAsync(tracks, true);
+                // Start playing
+                await this.PlayFirstAsync();
             }
-
-            // Unshuffle
-            if (unshuffle)
-            {
-                await this.EnqueueAsync(tracks, false);
-            }
-
-            // Use the current shuffle mode
-            if (!shuffle && !unshuffle)
-            {
-                await this.EnqueueAsync(tracks, this.shuffle);
-            }
-
-            // Start playing
-            await this.PlayFirstAsync();
         }
 
         public async Task EnqueueAsync(bool shuffle, bool unshuffle)
@@ -773,8 +750,17 @@ namespace Dopamine.Services.Playback
                 return;
             }
 
-            await this.EnqueueAsync(tracks, this.shuffle);
-            await this.PlaySelectedAsync(track);
+            int selectedIndex = tracks.IndexOf(track);
+            if (selectedIndex < 0)
+            {
+                return;
+            }
+
+            EnqueueResult result = await this.EnqueueAsync(tracks, this.shuffle);
+            if (result.IsSuccess)
+            {
+                await this.TryPlayAsync(result.EnqueuedTracks[selectedIndex]);
+            }
         }
 
         public async Task EnqueueArtistsAsync(IList<string> artists, bool shuffle, bool unshuffle)
@@ -831,15 +817,18 @@ namespace Dopamine.Services.Playback
 
         public async Task<bool> PlaySelectedAsync(IList<TrackViewModel> tracks)
         {
-            var result = await this.queueManager.ClearQueueAsync();
-            if (result)
+            EnqueueResult result = await this.EnqueueAsync(tracks, this.shuffle);
+            if (result.IsSuccess)
             {
-                result = (await this.AddToQueueAsync(tracks)).IsSuccess;
-                if (result)
-                    await this.PlayNextAsync();
+                if (result.EnqueuedTracks.Count > 0)
+                {
+                    this.AddedTracksToQueue(result.EnqueuedTracks.Count);
+                }
+
+                await this.PlayNextAsync();
             }
 
-            return result;
+            return result.IsSuccess;
         }
 
         public async Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks)
@@ -1037,17 +1026,10 @@ namespace Dopamine.Services.Playback
 
         private async Task PlayFirstAsync()
         {
-            if (this.Queue.Count > 0)
+            TrackViewModel firstTrack = this.queueManager.FirstTrack();
+            if (firstTrack != null)
             {
-                TrackViewModel firstTrack = this.queueManager.FirstTrack();
-
-                if (await this.blacklistService.IsInBlacklistAsync(firstTrack))
-                {
-                    await this.TryPlayNextAsync(false);
-                }
-                else { 
-                    await this.TryPlayAsync(firstTrack);
-                }
+                await this.TryPlayNextAsync(false, firstTrack);
             }
         }
 
@@ -1062,15 +1044,12 @@ namespace Dopamine.Services.Playback
                 this.player.Stop();
                 this.player.Dispose();
                 this.player = null;
+                this.playerTrack = null;
             }
         }
 
         private async Task StartPlaybackAsync(TrackViewModel track, bool silent = false)
         {
-            // If we start playing a track, we need to make sure that
-            // queued tracks are saved when the application is closed.
-            this.isQueueChanged = true;
-
             // Settings
             this.SetPlaybackSettings();
 
@@ -1080,13 +1059,8 @@ namespace Dopamine.Services.Playback
             this.player.SetPlaybackSettings(this.Latency, this.EventMode, this.ExclusiveMode, this.activePreset.Bands, this.UseAllAvailableChannels);
             this.player.SetVolume(silent | this.Mute ? 0.0f : this.Volume);
 
-            // We need to set PlayingTrack before trying to play the Track.
-            // So if we go into the Catch when trying to play the Track,
-            // at least, the next time TryPlayNext is called, it will know that 
-            // we already tried to play this track and it can find the next Track.
-            this.queueManager.SetCurrentTrack(track.Path);
-
             // Play the Track
+            this.playerTrack = track;
             await Task.Run(() => this.player.Play(track.Path, this.audioDevice));
 
             // Start reporting progress
@@ -1110,6 +1084,14 @@ namespace Dopamine.Services.Playback
                 return true;
             }
 
+            // Record the exact entry before opening the file so retries can advance past a failed entry.
+            if (!this.queueManager.TrySetCurrentTrack(track))
+            {
+                return false;
+            }
+
+            // Save the new playback position when the application is closed.
+            this.isQueueChanged = true;
             this.OnLoadingTrack(true);
 
             bool isPlaybackSuccess = true;
@@ -1208,56 +1190,34 @@ namespace Dopamine.Services.Playback
             return await this.TryPlayAsync(previousTrack);
         }
 
-        private async Task<bool> TryPlayNextAsync(bool userHasRequestedNextTrack)
+        private async Task<bool> TryPlayNextAsync(bool userHasRequestedNextTrack, TrackViewModel firstCandidate = null)
         {
             this.isPlayingPreviousTrack = false;
 
             LoopMode loopMode = this.LoopMode == LoopMode.One && userHasRequestedNextTrack ? LoopMode.All : this.LoopMode;
 
-            // When "loop one" is enabled and userHasRequestedNextTrack is true, act like "loop all".
-            bool returnToStart = SettingsClient.Get<bool>("Playback", "LoopWhenShuffle") & this.shuffle;
+            bool returnToStart = SettingsClient.Get<bool>("Playback", "LoopWhenShuffle") && this.shuffle;
+            TrackViewModel nextTrack = firstCandidate ?? await this.queueManager.NextTrackAsync(loopMode, returnToStart);
 
-            TrackViewModel nextTrack = null;
-
-            if (userHasRequestedNextTrack)
+            if (!userHasRequestedNextTrack)
             {
-                nextTrack = await this.queueManager.NextTrackAsync(loopMode, returnToStart);
-
-                if (nextTrack == null)
+                int remaining = this.queueManager.Count;
+                while (nextTrack != null && await this.blacklistService.IsInBlacklistAsync(nextTrack))
                 {
-                    this.Stop();
-                    return true;
+                    if (--remaining <= 0 || loopMode == LoopMode.One)
+                    {
+                        nextTrack = null;
+                        break;
+                    }
+
+                    nextTrack = await this.queueManager.NextTrackAsync(loopMode, returnToStart, nextTrack);
                 }
             }
-            else
+
+            if (nextTrack == null)
             {
-                bool shouldGetNextTrack = true;
-                int numberOfSkips = 0;
-
-                while (shouldGetNextTrack)
-                {
-                    if (numberOfSkips > this.queueManager.Queue.Count)
-                    {
-                        this.Stop();
-                        return true;
-                    }
-
-                    numberOfSkips++;
-                    nextTrack = await this.queueManager.NextTrackAsync(loopMode, returnToStart);
-
-                    if (nextTrack == null)
-                    {
-                        this.Stop();
-                        return true;
-                    }
-
-                    shouldGetNextTrack = await this.blacklistService.IsInBlacklistAsync(nextTrack);
-
-                    if (shouldGetNextTrack)
-                    {
-                        this.queueManager.SetCurrentTrack(nextTrack.Path);
-                    }
-                }
+                this.Stop();
+                return true;
             }
 
             return await this.TryPlayAsync(nextTrack);
@@ -1282,13 +1242,22 @@ namespace Dopamine.Services.Playback
 
         private void PlaybackFinishedHandler(Object sender, EventArgs e)
         {
+            var finishedTrack = this.playerTrack;
+            if (!ReferenceEquals(sender, this.player) || finishedTrack == null)
+            {
+                return;
+            }
+
             // Try to play the next Track from the list automatically
             // Use our context to trigger the work, because this event is fired on the Player's Playback thread.
             this.context.Post(new SendOrPostCallback(async (state) =>
             {
-                LogClient.Info("Track finished: {0}", this.CurrentTrack.Path);
-                await this.UpdatePlaybackCountersAsync(this.CurrentTrack.Path, true, false); // Increase PlayCount
-                await this.TryPlayNextAsync(false);
+                LogClient.Info("Track finished: {0}", finishedTrack.Path);
+                await this.UpdatePlaybackCountersAsync(finishedTrack.Path, true, false); // Increase PlayCount
+                if (ReferenceEquals(sender, this.player) && ReferenceEquals(finishedTrack, this.CurrentTrack))
+                {
+                    await this.TryPlayNextAsync(false);
+                }
             }), null);
         }
 
@@ -1297,41 +1266,27 @@ namespace Dopamine.Services.Playback
             await this.SaveQueuedTracksAsync();
         }
 
-        private async Task<IList<Track>> ConvertQueuedTracksToTracks(IList<QueuedTrack> queuedTracks)
+        private async Task<List<(QueuedTrack Entry, Track Track)>> ResolveSavedTracksAsync(IList<QueuedTrack> queuedTracks)
         {
-            IList<Track> databaseTracks = await this.trackRepository.GetTracksAsync(queuedTracks.Where(x => System.IO.File.Exists(x.Path)).Select(x => x.Path).ToList());
+            var availableEntries = queuedTracks.OrderBy(entry => entry.OrderID).Where(entry => System.IO.File.Exists(entry.Path)).ToList();
+            var databaseTracks = await this.trackRepository.GetTracksAsync(availableEntries.Select(entry => entry.Path).Distinct().ToList());
+            var tracksByPath = databaseTracks.GroupBy(track => track.SafePath).ToDictionary(group => group.Key, group => group.First());
+            var restored = new List<(QueuedTrack Entry, Track Track)>();
 
-            // All queued tracks were found as tracks in the database: there is no need to get metadata from the files
-            // (Getting metadata from files is an expensive operation, so we want to do this as little as possible.)
-            if (queuedTracks.Count.Equals(databaseTracks.Count))
+            // Walk the saved rows in order. The database lookup returns metadata shared by repeated entries.
+            foreach (QueuedTrack entry in availableEntries)
             {
-                return databaseTracks;
+                if (!tracksByPath.TryGetValue(entry.SafePath, out Track track))
+                {
+                    // Reading metadata from the file is only necessary once per path.
+                    track = await MetadataUtils.Path2TrackAsync(entry.Path);
+                    tracksByPath.Add(entry.SafePath, track);
+                }
+
+                restored.Add((entry, track));
             }
 
-            // Not all queued tracks exist as tracks in the database. We process them 1 by 1 and get metadata from files, if necessary.
-            IList<Track> oneByOneTracks = new List<Track>();
-
-            await Task.Run(async () =>
-            {
-                foreach (QueuedTrack queuedTrack in queuedTracks)
-                {
-                    Track foundDatabaseTrack = databaseTracks.Where(x => x.SafePath.Equals(queuedTrack.SafePath)).FirstOrDefault();
-
-                    if (foundDatabaseTrack != null)
-                    {
-                        // Queued track was found as track in database
-                        oneByOneTracks.Add(foundDatabaseTrack);
-
-                    }
-                    else if (System.IO.File.Exists(queuedTrack.Path))
-                    {
-                        // Queued track was not found as track in database: get metadata from file.
-                        oneByOneTracks.Add(await MetadataUtils.Path2TrackAsync(queuedTrack.Path));
-                    }
-                }
-            });
-
-            return oneByOneTracks;
+            return restored;
         }
 
         private async void GetSavedQueuedTracks()
@@ -1346,16 +1301,9 @@ namespace Dopamine.Services.Playback
             {
                 LogClient.Info("Getting saved queued tracks");
                 IList<QueuedTrack> savedQueuedTracks = await this.queuedTrackRepository.GetSavedQueuedTracksAsync();
-                QueuedTrack playingSavedQueuedTrack = savedQueuedTracks.Where(x => x.IsPlaying == 1).FirstOrDefault();
-                IList<Track> existingTracks = await this.ConvertQueuedTracksToTracks(savedQueuedTracks);
-                IList<TrackViewModel> existingTrackViewModels = await this.container.ResolveTrackViewModelsAsync(existingTracks);
-
-                await this.EnqueueAlwaysAsync(existingTrackViewModels);
-
-                if (!SettingsClient.Get<bool>("Startup", "RememberLastPlayedTrack"))
-                {
-                    return;
-                }
+                // File availability checks and tag reads can block the UI thread.
+                var restored = await Task.Run(() => this.ResolveSavedTracksAsync(savedQueuedTracks));
+                var existingTrackViewModels = await this.container.ResolveTrackViewModelsAsync(restored.Select(track => track.Track).ToList());
 
                 if (!this.canGetSavedQueuedTracks)
                 {
@@ -1363,19 +1311,29 @@ namespace Dopamine.Services.Playback
                     return;
                 }
 
-                if (playingSavedQueuedTrack == null)
+                EnqueueResult result = await this.queueManager.EnqueueAsync(existingTrackViewModels, this.shuffle, replaceQueue: true);
+                if (!result.IsSuccess)
                 {
                     return;
                 }
 
-                TrackViewModel playingTrackViewModel = existingTrackViewModels.Where(x => x.SafePath.Equals(playingSavedQueuedTrack.SafePath)).FirstOrDefault();
+                this.QueueChanged(this, new EventArgs());
+                this.ResetSaveQueuedTracksTimer(); // Save queued tracks to the database
 
-                if (playingTrackViewModel == null)
+                if (!this.canGetSavedQueuedTracks || !SettingsClient.Get<bool>("Startup", "RememberLastPlayedTrack"))
                 {
                     return;
                 }
 
-                int progressSeconds = Convert.ToInt32(playingSavedQueuedTrack.ProgressSeconds);
+                // Older saves may mark multiple copies of a file. Use the first surviving marked entry.
+                int playingIndex = restored.FindIndex(track => track.Entry.IsPlaying == 1);
+                if (playingIndex < 0)
+                {
+                    return;
+                }
+
+                TrackViewModel playingTrackViewModel = result.EnqueuedTracks[playingIndex];
+                int progressSeconds = Convert.ToInt32(restored[playingIndex].Entry.ProgressSeconds);
 
                 try
                 {
@@ -1428,32 +1386,23 @@ namespace Dopamine.Services.Playback
             PlaybackProgressChanged(this, new EventArgs());
         }
 
-        private async Task EnqueueAlwaysAsync(IList<TrackViewModel> tracks)
+        private async Task<EnqueueResult> EnqueueAsync(IList<TrackViewModel> tracks, bool shuffle)
         {
-            if (await this.queueManager.ClearQueueAsync())
+            EnqueueResult result = await this.queueManager.EnqueueAsync(tracks, shuffle, replaceQueue: true);
+            if (!result.IsSuccess)
             {
-                await this.queueManager.EnqueueAsync(tracks, this.shuffle);
-
-                this.QueueChanged(this, new EventArgs());
-                this.ResetSaveQueuedTracksTimer(); // Save queued tracks to the database
+                return result;
             }
-        }
 
-        private async Task EnqueueAsync(IList<TrackViewModel> tracks, bool shuffle)
-        {
-            if (await this.queueManager.ClearQueueAsync())
+            if (shuffle != this.shuffle)
             {
-                await this.queueManager.EnqueueAsync(tracks, shuffle);
-
-                if (shuffle != this.shuffle)
-                {
-                    this.shuffle = shuffle;
-                    this.PlaybackShuffleChanged(this, new EventArgs());
-                }
+                this.shuffle = shuffle;
+                this.PlaybackShuffleChanged(this, new EventArgs());
             }
 
             this.QueueChanged(this, new EventArgs());
             this.ResetSaveQueuedTracksTimer(); // Save queued tracks to the database
+            return result;
         }
 
         private void ResetSaveQueuedTracksTimer()

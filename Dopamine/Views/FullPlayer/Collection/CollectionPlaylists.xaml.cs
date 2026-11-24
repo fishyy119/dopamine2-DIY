@@ -6,11 +6,13 @@ using Dopamine.Data.Repositories;
 using Dopamine.Services.Entities;
 using Dopamine.Services.Folders;
 using Dopamine.Services.Playlist;
+using Dopamine.ViewModels.FullPlayer.Collection;
 using Dopamine.Views.Common.Base;
 using Prism.Commands;
 using System;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -43,6 +45,16 @@ namespace Dopamine.Views.FullPlayer.Collection
 
             // PubSub Events
             this.eventAggregator.GetEvent<ScrollToPlayingTrack>().Subscribe(async (_) => await this.ScrollToPlayingTrackAsync(this.ListBoxTracks));
+        }
+
+        protected override Task PlayPlaylistAsync(PlaylistViewModel playlist)
+        {
+            if (this.DataContext is CollectionPlaylistsViewModel viewModel)
+            {
+                return viewModel.PlayPlaylistAsync(playlist, false);
+            }
+
+            return base.PlayPlaylistAsync(playlist);
         }
 
         private async void ListBoxPlaylists_MouseDoubleClick(object sender, MouseButtonEventArgs e)

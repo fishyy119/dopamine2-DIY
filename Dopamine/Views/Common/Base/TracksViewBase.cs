@@ -94,13 +94,18 @@ namespace Dopamine.Views.Common.Base
                 }
                 else if (lb.SelectedItem.GetType().Name == typeof(PlaylistViewModel).Name)
                 {
-                    await this.playbackService.EnqueuePlaylistsAsync(new List<PlaylistViewModel> { (PlaylistViewModel)lb.SelectedItem }, false, false);
+                    await this.PlayPlaylistAsync((PlaylistViewModel)lb.SelectedItem);
                 }
             }
             catch (Exception ex)
             {
                 LogClient.Error("Error while handling action. Exception: {0}", ex.Message);
             }
+        }
+
+        protected virtual Task PlayPlaylistAsync(PlaylistViewModel playlist)
+        {
+            return this.playbackService.EnqueuePlaylistsAsync(new List<PlaylistViewModel> { playlist }, false, false);
         }
 
         protected override async Task ScrollToPlayingTrackAsync(Object sender)

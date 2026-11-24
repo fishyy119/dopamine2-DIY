@@ -119,7 +119,7 @@ namespace Dopamine.Services.Playback
 
         Task UpdateQueueMetadataAsync(IList<FileMetadata> fileMetadatas);
 
-        Task UpdateQueueOrderAsync(IList<TrackViewModel> tracks);
+        Task<bool> UpdateQueueOrderAsync(IList<TrackViewModel> tracks);
 
         Task<IList<AudioDevice>> GetAllAudioDevicesAsync();
 

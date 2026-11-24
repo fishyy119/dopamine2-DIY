@@ -19,6 +19,7 @@ namespace Dopamine.Services.Entities
         private bool isPlaying;
         private bool isPaused;
         private bool showTrackNumber;
+        private Guid sourceEntryId = Guid.NewGuid();
 
         public TrackViewModel(IMetadataService metadataService, IScrobblingService scrobblingService, Track track)
         {
@@ -220,7 +221,15 @@ namespace Dopamine.Services.Entities
 
         public TrackViewModel DeepCopy()
         {
-            return new TrackViewModel(this.metadataService, this.scrobblingService, this.Track);
+            return new TrackViewModel(this.metadataService, this.scrobblingService, this.Track)
+            {
+                sourceEntryId = this.sourceEntryId
+            };
+        }
+
+        public bool HasSameSourceEntry(TrackViewModel track)
+        {
+            return track != null && this.sourceEntryId == track.sourceEntryId;
         }
 
         public void UpdateTrack(Track track)
