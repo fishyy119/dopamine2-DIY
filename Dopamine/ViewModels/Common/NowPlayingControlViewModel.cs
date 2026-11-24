@@ -13,6 +13,7 @@ using Prism.Commands;
 using Prism.Ioc;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Dopamine.ViewModels.Common
@@ -97,21 +98,22 @@ namespace Dopamine.ViewModels.Common
             }
         }
 
-        private async Task UpdateQueueOrderAsync(IDropInfo dropInfo)
+        private async Task UpdateQueueOrderAsync()
         {
             this.isDroppingTracks = true;
 
-            var droppedTracks = new List<TrackViewModel>();
-
-            // TargetCollection contains all tracks of the queue, in the new order.
-            foreach (var item in dropInfo.TargetCollection)
+            try
             {
-                droppedTracks.Add((TrackViewModel)item);
+                // The drop handler reorders the source collection, including entries hidden by the view.
+                if (!await this.playbackService.UpdateQueueOrderAsync(this.Tracks?.ToList()))
+                {
+                    await this.GetTracksAsync();
+                }
             }
-
-            await this.playbackService.UpdateQueueOrderAsync(droppedTracks);
-
-            this.isDroppingTracks = false;
+            finally
+            {
+                this.isDroppingTracks = false;
+            }
         }
 
         public async void Drop(IDropInfo dropInfo)
@@ -128,7 +130,7 @@ namespace Dopamine.ViewModels.Common
                 else
                 {
                     DragDrop.DefaultDropHandler.Drop(dropInfo); // Automatically performs built-in reorder
-                    await this.UpdateQueueOrderAsync(dropInfo);
+                    await this.UpdateQueueOrderAsync();
                 }
             }
             catch (Exception ex)

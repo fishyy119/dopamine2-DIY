@@ -32,17 +32,7 @@ namespace Dopamine.Services.Lifetime
             // Save queued tracks
             startTime = DateTime.Now;
 
-            if (this.playbackService.IsSavingQueuedTracks)
-            {
-                while (this.playbackService.IsSavingQueuedTracks)
-                {
-                    await Task.Delay(50);
-                }
-            }
-            else
-            {
-                await this.playbackService.SaveQueuedTracksAsync();
-            }
+            await this.playbackService.SaveQueuedTracksAsync();
 
             LogClient.Info($"Save queued tracks. Time required: {Convert.ToInt64(DateTime.Now.Subtract(startTime).TotalMilliseconds)} ms");
 

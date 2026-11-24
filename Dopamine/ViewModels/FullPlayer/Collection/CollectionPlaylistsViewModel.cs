@@ -30,6 +30,7 @@ namespace Dopamine.ViewModels.FullPlayer.Collection
     {
         private ObservableCollection<PlaylistViewModel> playlists;
         private PlaylistViewModel selectedPlaylist;
+        private Task<(PlaylistViewModel Playlist, ObservableCollection<TrackViewModel> Rows)> playlistTracksLoad;
         private IDialogService dialogService;
         private IPlaylistService playlistService;
         private IPlaybackService playbackService;
@@ -171,15 +172,20 @@ namespace Dopamine.ViewModels.FullPlayer.Collection
             }
         }
 
-        private async Task ShuffleSelectedPlaylistAsync()
+        private Task ShuffleSelectedPlaylistAsync()
         {
-            IList<TrackViewModel> tracks = await this.playlistService.GetTracksAsync(this.SelectedPlaylist);
-            await this.playbackService.EnqueueAsync(tracks, true, false);
+            return this.PlayPlaylistAsync(this.SelectedPlaylist, true);
+        }
+
+        public async Task PlayPlaylistAsync(PlaylistViewModel playlist, bool shuffle)
+        {
+            IList<TrackViewModel> tracks = await this.GetTracksForPlaybackAsync(playlist);
+            await this.playbackService.EnqueueAsync(tracks, shuffle, false);
         }
 
         private async Task AddPlaylistToNowPlayingAsync()
         {
-            IList<TrackViewModel> tracks = await this.playlistService.GetTracksAsync(this.SelectedPlaylist);
+            IList<TrackViewModel> tracks = await this.GetTracksForPlaybackAsync(this.SelectedPlaylist);
             EnqueueResult result = await this.playbackService.AddToQueueAsync(tracks);
 
             if (!result.IsSuccess)
@@ -196,10 +202,38 @@ namespace Dopamine.ViewModels.FullPlayer.Collection
             }
         }
 
-        protected async Task GetTracksAsync()
+        protected Task GetTracksAsync()
         {
-            IList<TrackViewModel> tracks = await this.playlistService.GetTracksAsync(this.SelectedPlaylist);
+            this.playlistTracksLoad = this.LoadPlaylistTracksAsync(this.SelectedPlaylist);
+            return this.playlistTracksLoad;
+        }
+
+        private async Task<(PlaylistViewModel Playlist, ObservableCollection<TrackViewModel> Rows)> LoadPlaylistTracksAsync(PlaylistViewModel playlist)
+        {
+            IList<TrackViewModel> tracks = await this.playlistService.GetTracksAsync(playlist);
+            if (!ReferenceEquals(playlist, this.SelectedPlaylist))
+            {
+                return (playlist, null);
+            }
+
             await this.GetTracksCommonAsync(tracks, TrackOrder.None);
+            return (playlist, this.Tracks);
+        }
+
+        private async Task<IList<TrackViewModel>> GetTracksForPlaybackAsync(PlaylistViewModel playlist)
+        {
+            var loading = this.playlistTracksLoad;
+            if (playlist != null && ReferenceEquals(playlist, this.SelectedPlaylist) && loading != null)
+            {
+                var displayed = await loading;
+                // Reuse the displayed rows and their identities, in their current order.
+                if (ReferenceEquals(playlist, displayed.Playlist) && displayed.Rows != null && ReferenceEquals(displayed.Rows, this.Tracks))
+                {
+                    return displayed.Rows.ToList();
+                }
+            }
+
+            return await this.playlistService.GetTracksAsync(playlist);
         }
 
         protected async Task ImportPlaylistsAsync(IList<string> playlistPaths = null)
@@ -244,6 +278,7 @@ namespace Dopamine.ViewModels.FullPlayer.Collection
 
         private async Task ClearTracks()
         {
+            this.playlistTracksLoad = null;
             await this.GetTracksCommonAsync(new List<TrackViewModel>(), TrackOrder.None);
         }
 
