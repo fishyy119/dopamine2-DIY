@@ -218,7 +218,7 @@ namespace Dopamine.Services.Playback
             }
         }
 
-        public Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks)
+        public Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks, bool matchByPath)
         {
             if (tracks == null)
             {
@@ -229,7 +229,14 @@ namespace Dopamine.Services.Playback
             {
                 lock (this.queueLock)
                 {
-                    var selected = new HashSet<TrackViewModel>(tracks);
+                    IEnumerable<TrackViewModel> entries = tracks;
+                    if (matchByPath)
+                    {
+                        var paths = new HashSet<string>(tracks.Select(track => track.SafePath));
+                        entries = this.queue.Where(track => paths.Contains(track.SafePath));
+                    }
+
+                    var selected = new HashSet<TrackViewModel>(entries);
                     var dequeued = this.queue.Where(selected.Contains).ToList();
                     bool isPlayingTrackDequeued = this.currentTrack != null && selected.Contains(this.currentTrack);
                     TrackViewModel nextAvailableTrack = null;

@@ -388,18 +388,11 @@ namespace Dopamine.Services.Playback
             });
         }
 
-        public async Task StopIfPlayingAsync(TrackViewModel track)
+        public void ReleaseTrackFile(TrackViewModel track)
         {
-            if (track.SafePath.Equals(this.CurrentTrack.SafePath))
+            if (this.playerTrack != null && track.SafePath.Equals(this.playerTrack.SafePath))
             {
-                if (this.Queue.Count == 1)
-                {
-                    this.Stop();
-                }
-                else
-                {
-                    await this.PlayNextAsync();
-                }
+                this.StopPlayback();
             }
         }
 
@@ -831,9 +824,19 @@ namespace Dopamine.Services.Playback
             return result.IsSuccess;
         }
 
-        public async Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks)
+        public Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks)
         {
-            DequeueResult dequeueResult = await this.queueManager.DequeueAsync(tracks);
+            return this.DequeueAsync(tracks, matchByPath: false);
+        }
+
+        public Task<DequeueResult> DequeueByPathAsync(IList<TrackViewModel> tracks)
+        {
+            return this.DequeueAsync(tracks, matchByPath: true);
+        }
+
+        private async Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks, bool matchByPath)
+        {
+            DequeueResult dequeueResult = await this.queueManager.DequeueAsync(tracks, matchByPath);
 
             if (dequeueResult.IsSuccess & dequeueResult.IsPlayingTrackDequeued)
             {

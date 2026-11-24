@@ -95,7 +95,7 @@ namespace Dopamine.Services.Playback
 
         Task EnqueuePlaylistsAsync(IList<PlaylistViewModel> playlistViewModels, bool shuffle, bool unshuffle);
 
-        Task StopIfPlayingAsync(TrackViewModel track);
+        void ReleaseTrackFile(TrackViewModel track);
 
         Task<EnqueueResult> AddToQueueAsync(IList<TrackViewModel> tracks);
 
@@ -108,6 +108,8 @@ namespace Dopamine.Services.Playback
         Task<EnqueueResult> AddToQueueNextAsync(IList<TrackViewModel> tracks);
 
         Task<DequeueResult> DequeueAsync(IList<TrackViewModel> tracks);
+
+        Task<DequeueResult> DequeueByPathAsync(IList<TrackViewModel> tracks);
 
         Task SaveQueuedTracksAsync();
 
