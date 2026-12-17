@@ -7,6 +7,13 @@ Version numbers retain the original upstream and DIY release labels.
 
 ## [Unreleased]
 
+## [2.0.10+koifish.9] - 2026-12-17
+
+### Fixed
+
+- Fix playback jumping back to the first occurrence of a song that appears multiple times in a playlist
+- Remove all matching entries from the playback queue when a song is removed from the library or deleted from disk
+
 ## [2.0.10+koifish.8] - 2026-10-22
 
 ### Added
@@ -822,7 +829,8 @@ That is expected, and caused by changes to the installer, see (*). Please don't 
 - Multiple modes: Full, Cover player, Micro player, Nano Player.
 - Now playing screen
 
-[Unreleased]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.8...HEAD
+[Unreleased]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.9...HEAD
+[2.0.10+koifish.9]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.8...2.0.10+koifish.9
 [2.0.10+koifish.8]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.7...2.0.10+koifish.8
 [2.0.10+koifish.7]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.6...2.0.10+koifish.7
 [2.0.10+koifish.6]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.5...2.0.10+koifish.6
