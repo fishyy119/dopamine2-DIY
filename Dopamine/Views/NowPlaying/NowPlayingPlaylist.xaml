@@ -6,7 +6,6 @@
              xmlns:i="clr-namespace:System.Windows.Interactivity;assembly=System.Windows.Interactivity"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:prismMvvm="clr-namespace:Prism.Mvvm;assembly=Prism.Wpf"
-             xmlns:utils="clr-namespace:Dopamine.Utils"
              d:DesignHeight="300"
              d:DesignWidth="300"
              prismMvvm:ViewModelLocator.AutoWireViewModel="True"
@@ -26,10 +25,7 @@
                     DockPanel.Dock="Left">
             <StackPanel.ContextMenu>
                 <ContextMenu>
-                    <ContextMenu.Resources>
-                        <utils:BindingProxy x:Key="NewPlaylistProxy" Data="{DynamicResource Language_New_Playlist}" />
-                    </ContextMenu.Resources>
-                    <MenuItem DisplayMemberPath="Name" Header="{DynamicResource Language_Add_To_Playlist}">
+                    <MenuItem DisplayMemberPath="Name" Header="{DynamicResource Language_Add_To_Playlist}" Template="{DynamicResource AddToPlaylistMenuTemplate}">
                         <MenuItem.ItemContainerStyle>
                             <Style TargetType="MenuItem">
                                 <Setter Property="Command" Value="{Binding DataContext.AddPlayingTrackToPlaylistCommand, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" />
@@ -38,8 +34,8 @@
                         </MenuItem.ItemContainerStyle>
                         <MenuItem.ItemsSource>
                             <CompositeCollection>
-                                <MenuItem Header="{Binding Source={StaticResource NewPlaylistProxy}, Path=Data, Converter={StaticResource AddEllipsisConverter}}" />
-                                <Separator />
+                                <!-- Keep the submenu available when there are no playlists. -->
+                                <MenuItem Visibility="Collapsed" IsEnabled="False" />
                                 <CollectionContainer Collection="{Binding Source={StaticResource PlaylistsDataSource}}" />
                             </CompositeCollection>
                         </MenuItem.ItemsSource>
@@ -48,36 +44,6 @@
                                 <VirtualizingStackPanel />
                             </ItemsPanelTemplate>
                         </MenuItem.ItemsPanel>
-                        <MenuItem.Template>
-                            <ControlTemplate TargetType="MenuItem">
-                                <Grid>
-                                    <MenuItem DisplayMemberPath="Name" Header="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}">
-                                        <MenuItem.ItemsSource>
-                                            <CompositeCollection>
-                                                <Separator />
-                                            </CompositeCollection>
-                                        </MenuItem.ItemsSource>
-                                    </MenuItem>
-                                    <Popup AllowsTransparency="True"
-                                           IsOpen="{TemplateBinding IsSubmenuOpen}"
-                                           Placement="Right"
-                                           PopupAnimation="Fade">
-                                        <Border Background="White"
-                                                BorderBrush="Transparent"
-                                                BorderThickness="8,10,5,10">
-                                            <Border.Effect>
-                                                <DropShadowEffect BlurRadius="8"
-                                                                  Opacity="0.6"
-                                                                  ShadowDepth="0" />
-                                            </Border.Effect>
-                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                                <ItemsPresenter />
-                                            </ScrollViewer>
-                                        </Border>
-                                    </Popup>
-                                </Grid>
-                            </ControlTemplate>
-                        </MenuItem.Template>
                     </MenuItem>
                 </ContextMenu>
             </StackPanel.ContextMenu>
