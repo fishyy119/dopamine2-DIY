@@ -6,11 +6,16 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:Ripple}">
-                    <Border x:Name="PART_border" Background="#00FFFFFF" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                    <Border x:Name="PART_border"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            Background="#00FFFFFF">
                         <Ellipse x:Name="PART_ellipse"
-                                 Fill="{Binding Path=RippleBackground, RelativeSource={RelativeSource TemplatedParent}}" 
-                                 Width="0" Height="{Binding Path=Width, RelativeSource={RelativeSource Self}}" 
-                                 HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                 Width="0"
+                                 Height="{Binding Path=Width, RelativeSource={RelativeSource Self}}"
+                                 HorizontalAlignment="Left"
+                                 VerticalAlignment="Top"
+                                 Fill="{Binding Path=RippleBackground, RelativeSource={RelativeSource TemplatedParent}}" />
                     </Border>
                 </ControlTemplate>
             </Setter.Value>

@@ -233,11 +233,11 @@
                                           ShadowDepth="0" />
                     </Border.Effect>
                     <DockPanel>
-                        <MenuItem DockPanel.Dock="Top"
-                                  Style="{TemplateBinding ItemContainerStyle}"
+                        <MenuItem CommandParameter="{x:Null}"
+                                  DockPanel.Dock="Top"
                                   Header="{DynamicResource Language_New_Playlist}"
                                   HeaderStringFormat="{}{0}..."
-                                  CommandParameter="{x:Null}" />
+                                  Style="{TemplateBinding ItemContainerStyle}" />
                         <Separator DockPanel.Dock="Top" Style="{DynamicResource {x:Static MenuItem.SeparatorStyleKey}}" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsPresenter />

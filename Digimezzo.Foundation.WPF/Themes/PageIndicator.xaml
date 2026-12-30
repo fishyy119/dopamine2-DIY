@@ -6,25 +6,25 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:PageIndicator}">
-                    <ItemsControl ItemsSource="{Binding Path=Items,RelativeSource={RelativeSource TemplatedParent}}">
+                    <ItemsControl ItemsSource="{Binding Path=Items, RelativeSource={RelativeSource TemplatedParent}}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+                                <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Ellipse x:Name="PageIndicatorItem" 
-                                         Width="{Binding Path=ItemSize,RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}"
-                                         Height="{Binding Path=ItemSize,RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}" 
-                                         Margin="{Binding Path=ItemMargin,RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}" 
-                                         Fill="{Binding Path=ItemFill,RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}" />
+                                <Ellipse x:Name="PageIndicatorItem"
+                                         Width="{Binding Path=ItemSize, RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}"
+                                         Height="{Binding Path=ItemSize, RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}"
+                                         Margin="{Binding Path=ItemMargin, RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}"
+                                         Fill="{Binding Path=ItemFill, RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}" />
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding Path=IsActive}" Value="False">
-                                        <Setter TargetName="PageIndicatorItem" Property="Fill" Value="{Binding Path=ItemFill,RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}" />
+                                        <Setter TargetName="PageIndicatorItem" Property="Fill" Value="{Binding Path=ItemFill, RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Path=IsActive}" Value="True">
-                                        <Setter TargetName="PageIndicatorItem" Property="Fill" Value="{Binding Path=SelectedItemFill,RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}" />
+                                        <Setter TargetName="PageIndicatorItem" Property="Fill" Value="{Binding Path=SelectedItemFill, RelativeSource={RelativeSource AncestorType=controls:PageIndicator}}" />
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>

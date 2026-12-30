@@ -10,8 +10,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:AwesomeIcon}">
-                    <TextBlock FontFamily="{StaticResource FontAwesome}" Text="{TemplateBinding Text}" 
-                               Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" />
+                    <TextBlock FontFamily="{StaticResource FontAwesome}"
+                               FontSize="{TemplateBinding FontSize}"
+                               Foreground="{TemplateBinding Foreground}"
+                               Text="{TemplateBinding Text}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -21,8 +23,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:SegoeIcon}">
-                    <TextBlock FontFamily="{StaticResource SegoeAssets}" Text="{TemplateBinding Text}" 
-                               Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" />
+                    <TextBlock FontFamily="{StaticResource SegoeAssets}"
+                               FontSize="{TemplateBinding FontSize}"
+                               Foreground="{TemplateBinding Foreground}"
+                               Text="{TemplateBinding Text}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -32,8 +36,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:MaterialIcon}">
-                    <TextBlock FontFamily="{StaticResource MaterialIcons}" Text="{TemplateBinding Text}" 
-                               Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" />
+                    <TextBlock FontFamily="{StaticResource MaterialIcons}"
+                               FontSize="{TemplateBinding FontSize}"
+                               Foreground="{TemplateBinding Foreground}"
+                               Text="{TemplateBinding Text}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

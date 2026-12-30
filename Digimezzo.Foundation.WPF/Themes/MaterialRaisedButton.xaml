@@ -6,40 +6,78 @@
     <converters:StringToUpperConverter x:Key="StringToUpperConverter" />
 
     <Style TargetType="{x:Type controls:MaterialRaisedButton}">
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:MaterialRaisedButton}">
                     <Grid x:Name="grid">
-                        <Border x:Name="PART_Enabled" CornerRadius="2" Height="36" MinWidth="88" Panel.ZIndex="0" 
-                                Background="{TemplateBinding Accent}" BorderThickness="0" VerticalAlignment="Center">
+                        <Border x:Name="PART_Enabled"
+                                Height="36"
+                                MinWidth="88"
+                                VerticalAlignment="Center"
+                                Panel.ZIndex="0"
+                                Background="{TemplateBinding Accent}"
+                                BorderThickness="0"
+                                CornerRadius="2">
                             <Border.Effect>
-                                <DropShadowEffect x:Name="shadow" BlurRadius="6" ShadowDepth="2" Color="Black" Opacity="0.5"/>
+                                <DropShadowEffect x:Name="shadow"
+                                                  BlurRadius="6"
+                                                  Opacity="0.5"
+                                                  ShadowDepth="2"
+                                                  Color="Black" />
                             </Border.Effect>
                         </Border>
-                        <Border x:Name="PART_Disabled" CornerRadius="2" Height="36" MinWidth="88" Panel.ZIndex="0" 
-                                Background="{TemplateBinding Accent}" BorderThickness="0" VerticalAlignment="Center"/>
-                        <Border x:Name="PART_Overlay" CornerRadius="2" Height="36" MinWidth="88" Panel.ZIndex="1" 
-                                Background="Black" Opacity="0" BorderThickness="0" VerticalAlignment="Center"/>
-                        <Label x:Name="PART_Content" Content="{TemplateBinding Content, Converter={StaticResource StringToUpperConverter}}" 
-                               FontWeight="SemiBold" FontSize="14" Foreground="{TemplateBinding Foreground}" Panel.ZIndex="2" Background="Transparent" 
-                               Padding="16,0,16,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
-                        <Border x:Name="PART_Ripple" CornerRadius="2" Height="36" MinWidth="88" Panel.ZIndex="3" 
-                                Background="Transparent" BorderThickness="0" VerticalAlignment="Center" ClipToBounds="True">
-                            <controls:Ripple RippleBackground="White" Opacity="0.5" />
+                        <Border x:Name="PART_Disabled"
+                                Height="36"
+                                MinWidth="88"
+                                VerticalAlignment="Center"
+                                Panel.ZIndex="0"
+                                Background="{TemplateBinding Accent}"
+                                BorderThickness="0"
+                                CornerRadius="2" />
+                        <Border x:Name="PART_Overlay"
+                                Height="36"
+                                MinWidth="88"
+                                VerticalAlignment="Center"
+                                Panel.ZIndex="1"
+                                Background="Black"
+                                BorderThickness="0"
+                                CornerRadius="2"
+                                Opacity="0" />
+                        <Label x:Name="PART_Content"
+                               Padding="16,0,16,0"
+                               HorizontalContentAlignment="Center"
+                               VerticalContentAlignment="Center"
+                               Panel.ZIndex="2"
+                               Background="Transparent"
+                               Content="{TemplateBinding Content,
+                                                         Converter={StaticResource StringToUpperConverter}}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{TemplateBinding Foreground}" />
+                        <Border x:Name="PART_Ripple"
+                                Height="36"
+                                MinWidth="88"
+                                VerticalAlignment="Center"
+                                Panel.ZIndex="3"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                ClipToBounds="True"
+                                CornerRadius="2">
+                            <controls:Ripple Opacity="0.5" RippleBackground="White" />
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="true">
-                            <Setter TargetName="PART_Overlay" Property="Opacity" Value="0.15"/>
+                            <Setter TargetName="PART_Overlay" Property="Opacity" Value="0.15" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="PART_Enabled" Property="Opacity" Value="0.0"/>
-                            <Setter TargetName="PART_Disabled" Property="Opacity" Value="0.5"/>
+                            <Setter TargetName="PART_Enabled" Property="Opacity" Value="0.0" />
+                            <Setter TargetName="PART_Disabled" Property="Opacity" Value="0.5" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="True">
-                            <Setter TargetName="PART_Enabled" Property="Opacity" Value="1.0"/>
-                            <Setter TargetName="PART_Disabled" Property="Opacity" Value="0.0"/>
+                            <Setter TargetName="PART_Enabled" Property="Opacity" Value="1.0" />
+                            <Setter TargetName="PART_Disabled" Property="Opacity" Value="0.0" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
