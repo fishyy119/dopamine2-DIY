@@ -6,28 +6,37 @@
     <converters:BooleanToCollapsedConverter x:Key="BooleanToCollapsedConverter" />
 
     <Style TargetType="{x:Type controls:MaterialDateBox}">
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:MaterialDateBox}">
                     <StackPanel x:Name="PART_Panel">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="18"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="18"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="18" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="18" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <controls:MaterialComboBox x:Name="PART_Box1" Grid.Column="0" ValidationMode="None"
-                                                       Accent="{TemplateBinding Accent}" Background="{TemplateBinding Background}"
-                                                       IsFloating="{TemplateBinding IsFloating}" />
-                            <controls:MaterialComboBox x:Name="PART_Box2" Grid.Column="2" ValidationMode="None"
-                                                       Accent="{TemplateBinding Accent}" Background="{TemplateBinding Background}"
-                                                       IsFloating="{TemplateBinding IsFloating}" />
-                            <controls:MaterialComboBox x:Name="PART_Box3" Grid.Column="4" ValidationMode="None"
-                                                       Accent="{TemplateBinding Accent}" Background="{TemplateBinding Background}"
-                                                       IsFloating="{TemplateBinding IsFloating}" />
+                            <controls:MaterialComboBox x:Name="PART_Box1"
+                                                       Grid.Column="0"
+                                                       Accent="{TemplateBinding Accent}"
+                                                       Background="{TemplateBinding Background}"
+                                                       IsFloating="{TemplateBinding IsFloating}"
+                                                       ValidationMode="None" />
+                            <controls:MaterialComboBox x:Name="PART_Box2"
+                                                       Grid.Column="2"
+                                                       Accent="{TemplateBinding Accent}"
+                                                       Background="{TemplateBinding Background}"
+                                                       IsFloating="{TemplateBinding IsFloating}"
+                                                       ValidationMode="None" />
+                            <controls:MaterialComboBox x:Name="PART_Box3"
+                                                       Grid.Column="4"
+                                                       Accent="{TemplateBinding Accent}"
+                                                       Background="{TemplateBinding Background}"
+                                                       IsFloating="{TemplateBinding IsFloating}"
+                                                       ValidationMode="None" />
                         </Grid>
                         <TextBlock x:Name="PART_ErrorLabel" Foreground="{TemplateBinding ErrorForeground}" />
                     </StackPanel>

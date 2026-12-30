@@ -4,8 +4,8 @@
                     xmlns:converters="clr-namespace:Digimezzo.Foundation.WPF.Converters.MaterialCircularProgressBar">
 
     <!--
-    This code is based on code from MaterialDesignInXamlToolkit: https://github.com/ButchersBoy/MaterialDesignInXamlToolkit
-    Their license is included in the "Licenses" folder.
+        This code is based on code from MaterialDesignInXamlToolkit: https://github.com/ButchersBoy/MaterialDesignInXamlToolkit
+        Their license is included in the "Licenses" folder.
     -->
     <converters:StartPointConverter x:Key="StartPointConverter" />
     <converters:ArcSizeConverter x:Key="ArcSizeConverter" />
@@ -23,21 +23,28 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:MaterialCircularProgressBar}">
                     <ControlTemplate.Resources>
-                        <Storyboard x:Key="IsIndeterminateStoryboard" TargetName="RotateTransform" TargetProperty="Angle" RepeatBehavior="Forever">
-                            <DoubleAnimation From="0" To="359" Duration="0:0:2" />
+                        <Storyboard x:Key="IsIndeterminateStoryboard"
+                                    RepeatBehavior="Forever"
+                                    TargetProperty="Angle"
+                                    TargetName="RotateTransform">
+                            <DoubleAnimation From="0"
+                                             To="359"
+                                             Duration="0:0:2" />
                         </Storyboard>
                         <Storyboard x:Key="IsFullyIndeterminateScaleStoryboard">
-                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="FullyIndeterminateGridScaleTransform"
-                                                           Storyboard.TargetProperty="ScaleX"
-                                                           RepeatBehavior="Forever">
+                            <DoubleAnimationUsingKeyFrames RepeatBehavior="Forever"
+                                                           Storyboard.TargetName="FullyIndeterminateGridScaleTransform"
+                                                           Storyboard.TargetProperty="ScaleX">
                                 <SplineDoubleKeyFrame KeyTime="0" Value="0.0" />
                                 <SplineDoubleKeyFrame KeyTime="0:0:1" Value="1.0" />
                                 <SplineDoubleKeyFrame KeyTime="0:0:4" Value="0.0" />
                             </DoubleAnimationUsingKeyFrames>
-                            <DoubleAnimation Storyboard.TargetName="RotateTransform"
-                                             Storyboard.TargetProperty="Angle" 
-                                             RepeatBehavior="Forever"
-                                             From="00" To="359" Duration="0:0:1.25" />
+                            <DoubleAnimation RepeatBehavior="Forever"
+                                             Storyboard.TargetName="RotateTransform"
+                                             Storyboard.TargetProperty="Angle"
+                                             From="00"
+                                             To="359"
+                                             Duration="0:0:1.25" />
                         </Storyboard>
                     </ControlTemplate.Resources>
                     <Grid x:Name="TemplateRoot" ClipToBounds="False">
@@ -48,29 +55,33 @@
                         </Grid>
                         <Grid x:Name="PathGrid" Margin="2" />
                         <Canvas>
-                            <Ellipse Fill="{TemplateBinding Background}" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}" />
-                            <Path x:Name="Path" Stroke="{TemplateBinding Accent}" StrokeThickness="{TemplateBinding StrokeThickness}" 
-                                  Canvas.Top="2" Canvas.Left="2"
-                                  RenderTransformOrigin="0, 0">
+                            <Ellipse Width="{TemplateBinding Width}"
+                                     Height="{TemplateBinding Height}"
+                                     Fill="{TemplateBinding Background}" />
+                            <Path x:Name="Path"
+                                  Canvas.Left="2"
+                                  Canvas.Top="2"
+                                  RenderTransformOrigin="0, 0"
+                                  Stroke="{TemplateBinding Accent}"
+                                  StrokeThickness="{TemplateBinding StrokeThickness}">
                                 <Path.Data>
                                     <PathGeometry>
                                         <PathFigure StartPoint="{Binding ElementName=PathGrid, Path=ActualWidth, Converter={StaticResource StartPointConverter}, Mode=OneWay}">
-                                            <ArcSegment Size="{Binding ElementName=PathGrid, Path=ActualWidth, Converter={StaticResource ArcSizeConverter}, Mode=OneWay}"
-                                                        SweepDirection="Clockwise">
+                                            <ArcSegment Size="{Binding ElementName=PathGrid, Path=ActualWidth, Converter={StaticResource ArcSizeConverter}, Mode=OneWay}" SweepDirection="Clockwise">
                                                 <ArcSegment.IsLargeArc>
                                                     <MultiBinding Converter="{StaticResource LargeArcConverter}">
-                                                        <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Value" />
-                                                        <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Minimum" />
-                                                        <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Maximum" />
+                                                        <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" />
+                                                        <Binding Path="Minimum" RelativeSource="{RelativeSource TemplatedParent}" />
+                                                        <Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}" />
                                                         <Binding ElementName="FullyIndeterminateGridScaleTransform" Path="ScaleX" />
                                                     </MultiBinding>
                                                 </ArcSegment.IsLargeArc>
                                                 <ArcSegment.Point>
                                                     <MultiBinding Converter="{StaticResource ArcEndPointConverter}">
                                                         <Binding ElementName="PathGrid" Path="ActualWidth" />
-                                                        <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Value" />
-                                                        <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Minimum" />
-                                                        <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Maximum" />
+                                                        <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" />
+                                                        <Binding Path="Minimum" RelativeSource="{RelativeSource TemplatedParent}" />
+                                                        <Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}" />
                                                         <Binding ElementName="FullyIndeterminateGridScaleTransform" Path="ScaleX" />
                                                     </MultiBinding>
                                                 </ArcSegment.Point>
@@ -80,14 +91,12 @@
                                 </Path.Data>
                                 <Path.RenderTransform>
                                     <TransformGroup>
-                                        <RotateTransform x:Name="RotateTransform"
-                                                         CenterX="{Binding ElementName=PathGrid, Path=ActualWidth, Converter={StaticResource RotateTransformCentreConverter}, Mode=OneWay}" 
-                                                         CenterY="{Binding ElementName=PathGrid, Path=ActualWidth, Converter={StaticResource RotateTransformCentreConverter}, Mode=OneWay}">
+                                        <RotateTransform x:Name="RotateTransform" CenterX="{Binding ElementName=PathGrid, Path=ActualWidth, Converter={StaticResource RotateTransformCentreConverter}, Mode=OneWay}" CenterY="{Binding ElementName=PathGrid, Path=ActualWidth, Converter={StaticResource RotateTransformCentreConverter}, Mode=OneWay}">
                                             <RotateTransform.Angle>
                                                 <MultiBinding Converter="{StaticResource RotateTransformConverter}">
-                                                    <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Value" />
-                                                    <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Minimum" />
-                                                    <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Maximum" />
+                                                    <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" />
+                                                    <Binding Path="Minimum" RelativeSource="{RelativeSource TemplatedParent}" />
+                                                    <Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}" />
                                                 </MultiBinding>
                                             </RotateTransform.Angle>
                                         </RotateTransform>
@@ -105,8 +114,7 @@
                             </MultiDataTrigger.Conditions>
                             <MultiDataTrigger.EnterActions>
                                 <RemoveStoryboard BeginStoryboardName="IsFullyIndeterminateStoryboard" />
-                                <BeginStoryboard Storyboard="{StaticResource IsIndeterminateStoryboard}"
-                                                 Name="IsIndeterminateStoryboard"/>
+                                <BeginStoryboard Name="IsIndeterminateStoryboard" Storyboard="{StaticResource IsIndeterminateStoryboard}" />
                             </MultiDataTrigger.EnterActions>
                             <MultiDataTrigger.ExitActions>
                                 <RemoveStoryboard BeginStoryboardName="IsIndeterminateStoryboard" />
@@ -120,8 +128,7 @@
                             </MultiTrigger.Conditions>
                             <MultiTrigger.EnterActions>
                                 <RemoveStoryboard BeginStoryboardName="IsIndeterminateStoryboard" />
-                                <BeginStoryboard Storyboard="{StaticResource IsFullyIndeterminateScaleStoryboard}"
-                                                 Name="IsFullyIndeterminateStoryboard"/>
+                                <BeginStoryboard Name="IsFullyIndeterminateStoryboard" Storyboard="{StaticResource IsFullyIndeterminateScaleStoryboard}" />
                             </MultiTrigger.EnterActions>
                             <MultiTrigger.ExitActions>
                                 <RemoveStoryboard BeginStoryboardName="IsFullyIndeterminateStoryboard" />

@@ -57,7 +57,9 @@
         <MenuItem Command="{Binding DataContext.AddAlbumsToNowPlayingCommand, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}"
                   Header="{DynamicResource Language_Add_To_Now_Playing}"
                   InputGestureText="" />
-        <MenuItem DisplayMemberPath="Name" Header="{DynamicResource Language_Add_To_Playlist}" Template="{DynamicResource AddToPlaylistMenuTemplate}">
+        <MenuItem DisplayMemberPath="Name"
+                  Header="{DynamicResource Language_Add_To_Playlist}"
+                  Template="{DynamicResource AddToPlaylistMenuTemplate}">
             <MenuItem.ItemContainerStyle>
                 <Style TargetType="MenuItem">
                     <Setter Property="Command" Value="{Binding DataContext.AddAlbumsToPlaylistCommand, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" />
@@ -66,8 +68,8 @@
             </MenuItem.ItemContainerStyle>
             <MenuItem.ItemsSource>
                 <CompositeCollection>
-                    <!-- Keep the submenu available when there are no playlists. -->
-                    <MenuItem Visibility="Collapsed" IsEnabled="False" />
+                    <!--  Keep the submenu available when there are no playlists.  -->
+                    <MenuItem IsEnabled="False" Visibility="Collapsed" />
                     <CollectionContainer Collection="{Binding Source={StaticResource PlaylistsDataSource}}" />
                 </CompositeCollection>
             </MenuItem.ItemsSource>
