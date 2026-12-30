@@ -41,9 +41,6 @@
     <Reference Include="CSCore">
       <HintPath>..\Dopamine\Libraries\CSCore.dll</HintPath>
     </Reference>
-    <Reference Include="Digimezzo.Foundation.WPF">
-      <HintPath>..\Dopamine\Libraries\Digimezzo.Foundation.WPF.dll</HintPath>
-    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Data" />
     <Reference Include="System.Management" />
@@ -97,6 +94,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Digimezzo.Foundation.Core\Digimezzo.Foundation.Core.csproj" />
+    <ProjectReference Include="..\Digimezzo.Foundation.WPF\Digimezzo.Foundation.WPF.csproj" />
     <ProjectReference Include="..\Dopamine.Core\Dopamine.Core.csproj" />
     <ProjectReference Include="..\Dopamine.Data\Dopamine.Data.csproj" />
   </ItemGroup>
