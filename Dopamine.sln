@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dopamine.Services", "Dopami
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Digimezzo.Foundation.Core", "Digimezzo.Foundation.Core\Digimezzo.Foundation.Core.csproj", "{F376CCCA-325F-4533-934D-A9C4A7CFC69B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Digimezzo.Foundation.WPF", "Digimezzo.Foundation.WPF\Digimezzo.Foundation.WPF.csproj", "{DB02D05F-5FD8-4D14-B446-354DE8B4791E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -143,6 +145,22 @@ Global
 		{F376CCCA-325F-4533-934D-A9C4A7CFC69B}.Release|x64.Build.0 = Release|Any CPU
 		{F376CCCA-325F-4533-934D-A9C4A7CFC69B}.Release|x86.ActiveCfg = Release|Any CPU
 		{F376CCCA-325F-4533-934D-A9C4A7CFC69B}.Release|x86.Build.0 = Release|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Debug|ARM.ActiveCfg = Debug|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Debug|ARM.Build.0 = Debug|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Debug|x64.Build.0 = Debug|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Debug|x86.Build.0 = Debug|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Release|ARM.ActiveCfg = Release|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Release|ARM.Build.0 = Release|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Release|x64.ActiveCfg = Release|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Release|x64.Build.0 = Release|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Release|x86.ActiveCfg = Release|Any CPU
+		{DB02D05F-5FD8-4D14-B446-354DE8B4791E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

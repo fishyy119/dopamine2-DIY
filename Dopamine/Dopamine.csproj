@@ -71,11 +71,6 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>Libraries\CSCore.Ffmpeg.dll</HintPath>
     </Reference>
-    <Reference
-      Include="Digimezzo.Foundation.WPF, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>Libraries\Digimezzo.Foundation.WPF.dll</HintPath>
-    </Reference>
     <Reference Include="System" />
     <Reference Include="System.ComponentModel.DataAnnotations" />
     <Reference Include="System.Data" />
@@ -654,7 +649,6 @@
     <Content Include="Libraries\CSCore.dll" />
     <Content Include="Libraries\CSCore.Ffmpeg.dll" />
     <Content Include="Libraries\Digimezzo.Foundation.Core.dll" />
-    <Content Include="Libraries\Digimezzo.Foundation.WPF.dll" />
     <Content Include="License.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
@@ -673,6 +667,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Digimezzo.Foundation.Core\Digimezzo.Foundation.Core.csproj" />
+    <ProjectReference Include="..\Digimezzo.Foundation.WPF\Digimezzo.Foundation.WPF.csproj" />
     <ProjectReference Include="..\Dopamine.Core\Dopamine.Core.csproj" />
     <ProjectReference Include="..\Dopamine.Data\Dopamine.Data.csproj" />
     <ProjectReference Include="..\Dopamine.Packager\Dopamine.Packager.csproj" />
