@@ -64,7 +64,11 @@ namespace Dopamine.Services.Utils
                         orderedTracks = tracks.OrderBy((t) => !string.IsNullOrEmpty(FormatUtils.GetSortableString(t.TrackTitle)) ? FormatUtils.GetSortableString(t.TrackTitle) : FormatUtils.GetSortableString(t.FileName)).ToList();
                         break;
                     case TrackOrder.ByAlbum:
-                        orderedTracks = tracks.OrderBy((t) => FormatUtils.GetSortableString(t.AlbumArtist)).ThenBy((t) => FormatUtils.GetSortableString(t.AlbumTitle)).ThenBy((t) => t.SortDiscNumber).ThenBy((t) => t.SortTrackNumber).ToList();
+                        orderedTracks = tracks.OrderBy(t => FormatUtils.GetSortableString(t.AlbumTitle))
+                            .ThenBy(t => t.SortDiscNumber)
+                            .ThenBy(t => t.SortTrackNumber)
+                            .ThenBy(t => FormatUtils.GetSortableString(t.TrackTitle))
+                            .ToList();
                         break;
                     case TrackOrder.ByFileName:
                         orderedTracks = tracks.OrderBy((t) => FormatUtils.GetSortableString(t.FileName)).ToList();
