@@ -161,7 +161,17 @@
                 <ControlTemplate>
                     <Border Width="{Binding Path=ActualWidth, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type ScrollContentPresenter}}}" Background="#00000000">
                         <StackPanel Margin="0,0,0,15">
-                            <StackPanel>
+                            <StackPanel Background="Transparent">
+                                <StackPanel.ToolTip>
+                                    <ToolTip>
+                                        <StackPanel>
+                                            <TextBlock DataContext="{Binding Items}"
+                                                       FontWeight="Bold"
+                                                       Text="{Binding GroupHeader}" />
+                                            <TextBlock DataContext="{Binding Items}" Text="{Binding GroupSubHeader}" />
+                                        </StackPanel>
+                                    </ToolTip>
+                                </StackPanel.ToolTip>
                                 <TextBlock Margin="10,5,10,0"
                                            HorizontalAlignment="Stretch"
                                            DataContext="{Binding Items}"
@@ -179,16 +189,6 @@
                             </StackPanel>
                             <ItemsPresenter HorizontalAlignment="Stretch" />
                         </StackPanel>
-                        <Border.ToolTip>
-                            <ToolTip>
-                                <StackPanel>
-                                    <TextBlock DataContext="{Binding Items}"
-                                               FontWeight="Bold"
-                                               Text="{Binding GroupHeader}" />
-                                    <TextBlock DataContext="{Binding Items}" Text="{Binding GroupSubHeader}" />
-                                </StackPanel>
-                            </ToolTip>
-                        </Border.ToolTip>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
