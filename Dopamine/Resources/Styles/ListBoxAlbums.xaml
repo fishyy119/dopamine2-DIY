@@ -218,7 +218,9 @@
                         ChildHeight="{Binding Path=DataContext.AlbumHeight,RelativeSource={RelativeSource FindAncestor,
                     AncestorType={x:Type UserControl}},Converter={StaticResource
                     AddValueConverter},ConverterParameter=4}" ScrollOffset="50"/>-->
-                    <dc:VirtualizingWrapPanel ChildHeight="{Binding Path=DataContext.AlbumHeight, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" ChildWidth="{Binding Path=DataContext.AlbumWidth, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" />
+                    <dc:VirtualizingWrapPanel HorizontalContentAlignment="Justify"
+                                              ChildHeight="{Binding Path=DataContext.AlbumHeight, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}"
+                                              ChildWidth="{Binding Path=DataContext.AlbumWidth, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}}" />
                 </ItemsPanelTemplate>
             </Setter.Value>
         </Setter>
