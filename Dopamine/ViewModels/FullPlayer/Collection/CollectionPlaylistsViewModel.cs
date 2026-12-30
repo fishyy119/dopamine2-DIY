@@ -607,28 +607,6 @@ namespace Dopamine.ViewModels.FullPlayer.Collection
             }
         }
 
-        private async Task ReorderSelectedPlaylistTracksAsync(IDropInfo dropInfo)
-        {
-            var tracks = new List<TrackViewModel>();
-
-            await Task.Run(() =>
-            {
-                try
-                {
-                    foreach (var item in dropInfo.TargetCollection)
-                    {
-                        tracks.Add((TrackViewModel)item);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    LogClient.Error("Could not get the dropped tracks. Exception: {0}", ex.Message);
-                }
-            });
-
-            await this.playlistService.SetStaticPlaylistOrderAsync(this.SelectedPlaylist, tracks);
-        }
-
         private async Task AddDroppedTracksToHoveredPlaylist(IDropInfo dropInfo)
         {
             if ((dropInfo.Data is TrackViewModel | dropInfo.Data is IList<TrackViewModel>)
@@ -817,7 +795,8 @@ namespace Dopamine.ViewModels.FullPlayer.Collection
                     else
                     {
                         GongSolutions.Wpf.DragDrop.DragDrop.DefaultDropHandler.Drop(dropInfo); // Automatically performs built-in reorder
-                        await this.ReorderSelectedPlaylistTracksAsync(dropInfo);
+                        // The drop target can be a filtered view. Save the full reordered collection.
+                        await this.playlistService.SetStaticPlaylistOrderAsync(this.SelectedPlaylist, this.Tracks.ToList());
                     }
                 }
             }
