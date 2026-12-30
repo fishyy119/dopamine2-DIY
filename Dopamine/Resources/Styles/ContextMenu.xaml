@@ -209,4 +209,42 @@
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
+
+    <!--  Add to playlist  -->
+    <ControlTemplate x:Key="AddToPlaylistMenuTemplate" TargetType="MenuItem">
+        <Grid>
+            <MenuItem DisplayMemberPath="Name" Header="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}">
+                <MenuItem.ItemsSource>
+                    <CompositeCollection>
+                        <Separator />
+                    </CompositeCollection>
+                </MenuItem.ItemsSource>
+            </MenuItem>
+            <Popup AllowsTransparency="True"
+                   IsOpen="{TemplateBinding IsSubmenuOpen}"
+                   Placement="Right"
+                   PopupAnimation="Fade">
+                <Border Background="White"
+                        BorderBrush="Transparent"
+                        BorderThickness="8,10,5,10">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="8"
+                                          Opacity="0.6"
+                                          ShadowDepth="0" />
+                    </Border.Effect>
+                    <DockPanel>
+                        <MenuItem DockPanel.Dock="Top"
+                                  Style="{TemplateBinding ItemContainerStyle}"
+                                  Header="{DynamicResource Language_New_Playlist}"
+                                  HeaderStringFormat="{}{0}..."
+                                  CommandParameter="{x:Null}" />
+                        <Separator DockPanel.Dock="Top" Style="{DynamicResource {x:Static MenuItem.SeparatorStyleKey}}" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsPresenter />
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Popup>
+        </Grid>
+    </ControlTemplate>
 </ResourceDictionary>
