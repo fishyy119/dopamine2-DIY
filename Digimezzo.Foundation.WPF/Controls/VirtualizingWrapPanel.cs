@@ -13,7 +13,8 @@ namespace Digimezzo.Foundation.WPF.Controls
     {
         Left,
         Right,
-        Center
+        Center,
+        Justify
     }
 
     public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
@@ -330,6 +331,15 @@ namespace Digimezzo.Foundation.WPF.Controls
             if (HorizontalContentAlignment == WrapPanelAlignment.Left)
             {
                 xCoordForItem = column * this.ChildWidth;
+            }
+            else if (HorizontalContentAlignment == WrapPanelAlignment.Justify)
+            {
+                // Keep the same column positions on the last, partially filled row.
+                if (childrenPerRow > 1)
+                {
+                    double columnSpacing = (finalSize.Width - this.ChildWidth) / (childrenPerRow - 1);
+                    xCoordForItem = column * columnSpacing;
+                }
             }
             else // alignment is WrapPanelAlignment.Center or WrapPanelAlignment.Right
             {
