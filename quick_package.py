@@ -1,7 +1,8 @@
 import shutil
 import subprocess
+import sys
 from pathlib import Path
-from typing import List, TextIO
+from typing import TextIO
 
 ROOT_PATH: Path = Path(__file__).resolve().parent
 
@@ -26,7 +27,7 @@ def build_m3u_manager():
     m3u_build_script = ROOT_PATH / "M3U_Manager/build.py"
     if not m3u_build_script.exists():
         styled_print(f"Can't find {m3u_build_script}", styles=[Style.RED])
-        exit(5)
+        sys.exit(5)
 
     print("Running M3U Manager build script ... ", end="", flush=True)
     try:
@@ -40,7 +41,7 @@ def build_m3u_manager():
         styled_print("OK", styles=[Style.GREEN])
     except subprocess.CalledProcessError as e:
         styled_print(f"\nFailed running M3U build: {e}", styles=[Style.RED])
-        exit(5)
+        sys.exit(5)
 
 
 def compile_project() -> None:
@@ -56,6 +57,7 @@ def compile_project() -> None:
                     "/restore",
                     "/p:Configuration=Release",
                     "/p:Platform=Any CPU",
+                    "/p:EnableProjectDataOnBuild=false",
                 ],
                 stdout=log,
                 stderr=subprocess.STDOUT,
@@ -64,7 +66,7 @@ def compile_project() -> None:
         styled_print("OK", styles=[Style.GREEN])
     except subprocess.CalledProcessError as e:
         styled_print(f"\nFailed: {e}\nSee log: {file_buildlog}", styles=[Style.RED])
-        exit(2)
+        sys.exit(2)
 
 
 def copy_files(src: Path, dst: Path) -> None:
@@ -80,12 +82,12 @@ def copy_files(src: Path, dst: Path) -> None:
             shutil.copy2(src, dst)
         else:
             styled_print(f"\nSource {src} does not exist.", styles=[Style.RED])
-            exit(3)
+            sys.exit(3)
 
         styled_print("OK", styles=[Style.GREEN])
     except Exception as e:
         styled_print(f"\nFailed: {e}", styles=[Style.RED])
-        exit(3)
+        sys.exit(3)
 
 
 def run_packager() -> None:
@@ -93,17 +95,15 @@ def run_packager() -> None:
     print("Runing Packager.exe ... ", end="", flush=True)
     if not packager_exe.exists():
         styled_print("\nFailed: can't find Packager.exe", styles=[Style.RED])
-        exit(4)
+        sys.exit(4)
 
     styled_print("\nManipulate in a new window", styles=[Style.YELLOW])
     try:
-        subprocess.Popen(
-            f'start cmd /k "{str(packager_exe)}"', cwd=bin_main, shell=True
-        )
+        subprocess.Popen(f'start cmd /k "{packager_exe!s}"', cwd=bin_main, shell=True)
 
     except subprocess.CalledProcessError as e:
         styled_print(f"\nFailed: {e}", styles=[Style.RED])
-        exit(4)
+        sys.exit(4)
 
 
 class Style:
@@ -121,7 +121,7 @@ class Style:
 
 def styled_print(
     *values: object,
-    styles: List[str] | None = None,
+    styles: list[str] | None = None,
     sep: str = " ",
     end: str | None = "\n",
     file: TextIO | None = None,

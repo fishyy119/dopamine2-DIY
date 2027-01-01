@@ -7,6 +7,19 @@ Version numbers retain the original upstream and DIY release labels.
 
 ## [Unreleased]
 
+## [2.0.10+koifish.10] - 2027-01-01
+
+### Changed
+
+- Distribute extra space evenly between album covers in the Albums, Artists, and Genres views
+- Keep "New playlist" and its divider visible when scrolling through the "Add to playlist" menu
+
+### Fixed
+
+- Preserve disc and track order on compilations with no album artist
+- Show album tooltips only over group headers, so hovering between tracks no longer shows album details
+- Preserve tracks hidden by search when reordering and saving a playlist
+
 ## [2.0.10+koifish.9] - 2026-12-17
 
 ### Fixed
@@ -829,7 +842,8 @@ That is expected, and caused by changes to the installer, see (*). Please don't 
 - Multiple modes: Full, Cover player, Micro player, Nano Player.
 - Now playing screen
 
-[Unreleased]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.9...HEAD
+[Unreleased]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.10...HEAD
+[2.0.10+koifish.10]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.9...2.0.10+koifish.10
 [2.0.10+koifish.9]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.8...2.0.10+koifish.9
 [2.0.10+koifish.8]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.7...2.0.10+koifish.8
 [2.0.10+koifish.7]: https://github.com/fishyy119/dopamine2-DIY/compare/2.0.10+koifish.6...2.0.10+koifish.7
