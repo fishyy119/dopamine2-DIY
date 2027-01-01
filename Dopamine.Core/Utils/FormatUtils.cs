@@ -135,23 +135,34 @@ namespace Dopamine.Core.Utils
             if (returnString.Length == 0)
                 return returnString;
 
-            string firstElement = new StringInfo(originalString).SubstringByTextElements(0, 1);
-            string prefix = string.Empty;
-
-            // 判断是否为汉字
-            if (CharacterUtils.ContainsHan(firstElement))
+            try
             {
-                prefix = PinyinHelper.GetInitial(firstElement).ToLower();
+                string firstElement = new StringInfo(originalString).SubstringByTextElements(0, 1);
+                string prefix = string.Empty;
+
+                // 判断是否为汉字
+                if (CharacterUtils.ContainsHan(firstElement))
+                {
+                    prefix = PinyinHelper.GetInitial(firstElement)?.ToLower();
+                }
+                // 判断是否为日语假名（平假名/片假名）
+                else if (CharacterUtils.IsKana(firstElement))
+                {
+                    string romaji = firstElement.ToRomaji();
+                    if (!string.IsNullOrEmpty(romaji))
+                    {
+                        prefix = romaji.ToLower();
+                    }
+
+                }
+
+                return prefix + returnString;
             }
-            // 判断是否为日语假名（平假名/片假名）
-            else if (CharacterUtils.IsKana(firstElement))
+            catch (Exception)
             {
-                string romaji = firstElement.ToRomaji();
-                prefix = !string.IsNullOrEmpty(romaji) ? romaji.Substring(0, 1).ToLower() : firstElement.ToLower();
+                // 首字转换失败时使用原文排序（如假名转换器可能会对不支持的假名抛错），避免单条数据导致整个列表加载失败。
+                return returnString;
             }
-
-            return prefix + returnString;
-
         }
 
         public static string TrimValue(string value)

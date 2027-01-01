@@ -91,10 +91,11 @@ namespace Dopamine.Services.Utils
 
         public static string GetGroupHeader(string originalString, bool removePrefix = false)
         {
-            if (string.IsNullOrEmpty(originalString))
+            string sortableString = FormatUtils.GetSortableString(originalString, removePrefix);
+            if (string.IsNullOrEmpty(sortableString))
                 return string.Empty;
 
-            string firstLetter = FormatUtils.GetSortableString(originalString, removePrefix).Substring(0, 1);
+            string firstLetter = sortableString.Substring(0, 1);
 
             foreach (string semanticZoomItem in Defaults.SemanticZoomItems)
             {
